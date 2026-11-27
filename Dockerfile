@@ -11,8 +11,9 @@ COPY package*.json ./
 # Instalar dependências
 RUN npm install
 
-# Copiar o restante da aplicação
-COPY . .
+# Copiar apenas os arquivos necessários para rodar o portal
+COPY server.js ./
+COPY public/ ./public/
 
 # Expor a porta padrão
 EXPOSE 8080

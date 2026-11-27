@@ -8,7 +8,8 @@ services:
       - "8080:8080"
     environment:
       - PORT=8080
-      - EVENT_PASSCODE=regina2026
+      - EVENT_PASSCODE=${EVENT_PASSCODE:-regina2026}
+      - ADMIN_PASSCODE=${ADMIN_PASSCODE:-}
     volumes:
       - games-data:/app/data
     restart: unless-stopped

@@ -1,12 +1,21 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const { createHash, timingSafeEqual } = require('node:crypto');
 const sqlite3 = require('sqlite3').verbose();
 require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 8080;
-const EVENT_PASSCODE = process.env.EVENT_PASSCODE || 'regina2026';
+const EVENT_PASSCODE = (process.env.EVENT_PASSCODE || 'regina2026').trim();
+const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE?.trim();
+const adminPasswordHash = ADMIN_PASSCODE && ADMIN_PASSCODE !== EVENT_PASSCODE
+    ? hashPasscode(ADMIN_PASSCODE)
+    : null;
+
+function hashPasscode(passcode) {
+    return createHash('sha256').update(passcode).digest();
+}
 
 // Middleware
 app.use(cors());
@@ -75,11 +84,11 @@ function initializeDatabase() {
 // 1. Validação de PIN de acesso ao portal
 app.post('/api/login', (req, res) => {
     const { pin } = req.body;
-    if (!pin) {
+    if (typeof pin !== 'string' || !pin.trim()) {
         return res.status(400).json({ success: false, message: 'PIN é obrigatório.' });
     }
     
-    if (pin.trim() === EVENT_PASSCODE.trim()) {
+    if (pin.trim() === EVENT_PASSCODE) {
         return res.json({ success: true, message: 'Acesso concedido.' });
     } else {
         return res.status(401).json({ success: false, message: 'PIN de evento inválido.' });
@@ -183,7 +192,13 @@ app.get('/api/config', (req, res) => {
 
 // 6. Atualizar configurações do sistema
 app.post('/api/config', (req, res) => {
-    const { configs } = req.body;
+    const { adminPasscode, configs } = req.body ?? {};
+    if (!adminPasswordHash) {
+        return res.status(503).json({ success: false, message: 'Defina uma senha de configurações diferente do PIN do evento no servidor.' });
+    }
+    if (typeof adminPasscode !== 'string' || !timingSafeEqual(hashPasscode(adminPasscode.trim()), adminPasswordHash)) {
+        return res.status(403).json({ success: false, message: 'Senha de configurações incorreta.' });
+    }
     if (!configs || typeof configs !== 'object') {
         return res.status(400).json({ success: false, message: 'Configurações inválidas.' });
     }
@@ -222,5 +237,4 @@ app.get('*', (req, res) => {
 // Iniciar servidor
 app.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`);
-    console.log(`PIN do evento configurado como: ${EVENT_PASSCODE}`);
 });

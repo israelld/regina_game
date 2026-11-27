@@ -162,6 +162,11 @@
                     <img id="previewRight" class="img-preview" alt="Preview Direita">
                 </div>
 
+                <div class="input-group" style="margin-top: 15px;">
+                    <label for="adminPasscode">Senha de configurações</label>
+                    <input type="password" id="adminPasscode" class="input-field" required>
+                </div>
+
                 <button type="submit" class="btn btn-primary" style="margin-top: 25px;">
                     Salvar Imagens 💾
                 </button>
@@ -481,7 +486,7 @@
                 const response = await fetch('/api/config', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ configs })
+                    body: JSON.stringify({ configs, adminPasscode: document.getElementById('adminPasscode').value })
                 });
                 const data = await response.json();
 
