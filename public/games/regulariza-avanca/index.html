@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regulariza & Avança - Jogo de Regularização</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0d130e 0%, #152418 100%);
+            height: 100vh;
+            overflow: hidden;
+            color: #e2f0e4;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .sidebar {
+            width: 20%;
+            background: linear-gradient(180deg, #1b4d22 0%, #0d2611 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            border-left: 2px solid rgba(76, 175, 80, 0.2);
+            border-right: 2px solid rgba(76, 175, 80, 0.2);
+        }
+
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%);
+            background-size: 20px 20px;
+            opacity: 0.3;
+        }
+
+        .sidebar-content {
+            z-index: 2;
+            text-align: center;
+            color: white;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-area {
+            width: 60%;
+            flex: 2;
+            background: rgba(13, 19, 14, 0.95);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-canvas {
+            width: 800px;
+            height: 600px;
+            background: #121c13;
+            border: 3px solid #2e7d32;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(46, 125, 50, 0.4);
+        }
+
+        .game-hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            background: rgba(8, 14, 9, 0.9);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            color: #e2f0e4;
+            padding: 12px 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .hud-value {
+            color: #ffd700;
+        }
+
+        .player {
+            width: 40px;
+            height: 40px;
+            position: absolute;
+            z-index: 5;
+            transition: all 0.15s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 0 8px rgba(76, 175, 80, 0.8));
+        }
+
+        .document {
+            width: 32px;
+            height: 32px;
+            background: rgba(76, 175, 80, 0.2);
+            border: 2px solid #4caf50;
+            border-radius: 8px;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 1.8s infinite ease-in-out;
+            font-size: 1.2rem;
+            box-shadow: 0 0 12px rgba(76, 175, 80, 0.6);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.15) rotate(5deg); }
+        }
+
+        .obstacle {
+            background: linear-gradient(135deg, #d84315, #bf360c);
+            color: white;
+            border-radius: 12px;
+            border: 2px solid #ff7043;
+            padding: 6px;
+            font-weight: bold;
+            text-align: center;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .puzzle-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .puzzle-content {
+            background: rgba(18, 28, 20, 0.95);
+            border: 2px solid #4caf50;
+            box-shadow: 0 0 30px rgba(76, 175, 80, 0.3);
+            padding: 40px;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 550px;
+            width: 90%;
+            color: #e2f0e4;
+        }
+
+        .puzzle-content h3 {
+            font-size: 1.8rem;
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        .puzzle-content p {
+            font-size: 1.15rem;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .puzzle-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .puzzle-option {
+            padding: 18px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.05rem;
+            text-align: left;
+            color: #e2f0e4;
+        }
+
+        .puzzle-option:hover {
+            background: rgba(76, 175, 80, 0.15);
+            border-color: #4caf50;
+            transform: translateX(5px);
+        }
+
+        .game-instructions {
+            margin-top: 20px;
+            background: rgba(8, 14, 9, 0.8);
+            border: 1px solid rgba(76, 175, 80, 0.2);
+            color: #8fa894;
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            text-align: center;
+            max-width: 600px;
+            line-height: 1.4;
+        }
+
+        .qr-image {
+            width: 100%;
+            max-width: 180px;
+            height: auto;
+            border: 4px solid #1b4d22;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            background-color: white;
+            transition: transform 0.3s;
+        }
+
+        .qr-image:hover {
+            transform: scale(1.05);
+        }
+
+        .level-complete {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(18, 28, 20, 0.95);
+            border: 2px solid #4caf50;
+            padding: 40px;
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 50;
+            min-width: 300px;
+            animation: bounceIn 0.5s;
+        }
+
+        .complete-title {
+            color: #4CAF50;
+            font-size: 2.2rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.05); opacity: 0.8; }
+            70% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.9; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .saving-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(76, 175, 80, 0.2);
+            border-top: 5px solid #4caf50;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Sidebar Esquerda -->
+        <div class="sidebar">
+            <div class="sidebar-content">
+                <img id="imgSidebarLeft" src="qrcode1.jpeg" alt="QR Code 1" class="qr-image" onerror="this.style.display='none'">
+                <p style="margin-top: 15px; font-size: 0.9rem; font-weight: bold;">Escaneie para mais informações</p>
+            </div>
+        </div>
+
+        <!-- Área do Jogo -->
+        <div class="game-area">
+            <!-- Canvas do Jogo -->
+            <div class="game-canvas" id="gameCanvas">
+                <div class="game-hud">
+                    <div>Fase: <span id="currentLevel" class="hud-value">1</span>/3</div>
+                    <div>Documentos: <span id="documentsCollected" class="hud-value">0</span>/3</div>
+                    <div>Jogador: <span id="playerName" class="hud-value">-</span></div>
+                    <div>Pontos: <span id="playerScore" class="hud-value">0</span></div>
+                </div>
+            </div>
+
+            <div class="game-instructions" id="gameInstructions">
+                🎮 Use as setas do teclado ou <strong>WASD</strong> (ou <strong>D-Pad / Analógico</strong> no controle) para mover o ícone da Regina!<br>
+                Colete os 3 documentos 📄 para liberar a questão e responda usando os botões <strong>1, 2, 3 ou 4</strong> no teclado ou controle!
+            </div>
+        </div>
+
+        <!-- Sidebar Direita -->
+        <div class="sidebar">
+            <div class="sidebar-content">
+                <img id="imgSidebarRight" src="regina_ps.jpeg" alt="Regina" class="qr-image" onerror="this.style.display='none'">
+                <p style="margin-top: 15px; font-size: 0.9rem; font-weight: bold;">Regularização Fundiária</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal do Quiz (Puzzle) -->
+    <div class="puzzle-modal" id="puzzleModal">
+        <div class="puzzle-content">
+            <h3 id="puzzleTitle">Análise Espacial</h3>
+            <p id="puzzleQuestion">Questão do puzzle aparecerá aqui</p>
+            <div class="puzzle-options" id="puzzleOptions">
+                <!-- Preenchido dinamicamente -->
+            </div>
+            <p style="font-size: 0.85rem; color: #8fa894; margin-top: 10px;">Responda clicando ou digitando 1, 2, 3 ou 4 no teclado/controle</p>
+        </div>
+    </div>
+
+    <!-- Modal de Fase Completa -->
+    <div class="level-complete" id="levelComplete">
+        <h2 class="complete-title">🎉 Regularizado!</h2>
+        <p id="completionMessage" style="font-size: 1.15rem; line-height: 1.5; color: #e2f0e4;">Parabéns! Você regularizou com sucesso este imóvel.</p>
+    </div>
+
+    <!-- Overlay de salvamento final -->
+    <div class="saving-overlay" id="savingOverlay">
+        <div class="spinner"></div>
+        <h3 style="color: #4caf50;">Salvando sua pontuação...</h3>
+        <p style="color: #8fa894;">Aguarde enquanto registramos seus dados no Leaderboard.</p>
+    </div>
+
+    <!-- Script de suporte ao controle -->
+    <script src="../../shared/gamepad.js"></script>
+
+    <script>
+        let player_id = null;
+        let player_name = "Jogador";
+        let gameStartTime = null;
+        let gameEndTime = null;
+        let currentPlayer = null;
+
+        let gameState = {
+            level: 1,
+            documentsCollected: 0,
+            playerPosition: { x: 50, y: 350 },
+            gameActive: false,
+            score: 0
+        };
+
+        const allPuzzles = [
+            {
+                title: "Matrícula do Imóvel",
+                question: "Qual documento é essencial para comprovar a propriedade definitiva de um imóvel?",
+                options: [
+                    { text: "(1) Matrícula do Imóvel no Registro de Imóveis", correct: true },
+                    { text: "(2) Conta de energia elétrica recente", correct: false },
+                    { text: "(3) CPF ativo do Proprietário", correct: false },
+                    { text: "(4) Foto da fachada do imóvel", correct: false }
+                ]
+            },
+            {
+                title: "Papel do INTERPI",
+                question: "Qual o papel principal e missão institucional do INTERPI?",
+                options: [
+                    { text: "(1) Executar a regularização fundiária de terras públicas e devolutas", correct: true },
+                    { text: "(2) Cobrança de impostos municipais e IPTU", correct: false },
+                    { text: "(3) Execução direta de projetos de reforma agrária federal", correct: false },
+                    { text: "(4) Licenciamento e fiscalização ambiental de indústrias", correct: false }
+                ]
+            },
+            {
+                title: "Georreferenciamento",
+                question: "Para que serve o georreferenciamento de imóveis rurais no processo de regularização?",
+                options: [
+                    { text: "(1) Apenas para fins de decoração do projeto impresso", correct: false },
+                    { text: "(2) Para determinar a localização geográfica precisa, limites e confrontações por GPS", correct: true },
+                    { text: "(3) Calcular a cobrança de impostos anuais federais", correct: false },
+                    { text: "(4) Definir a cor do imóvel e a área de plantio", correct: false }
+                ]
+            },
+            {
+                title: "Cooperação Institucional",
+                question: "Que órgão federal é o principal parceiro do INTERPI na governança de terras rurais?",
+                options: [
+                    { text: "(1) IBGE", correct: false },
+                    { text: "(2) INCRA", correct: true },
+                    { text: "(3) FUNASA", correct: false },
+                    { text: "(4) DNIT", correct: false }
+                ]
+            },
+            {
+                title: "Sobreposição Fundiária",
+                question: "O que caracteriza uma sobreposição fundiária?",
+                options: [
+                    { text: "(1) Uma área urbana comum com asfalto", correct: false },
+                    { text: "(2) O traçado de duas ou mais propriedades ocupando o mesmo espaço físico no mapa", correct: true },
+                    { text: "(3) Um imóvel registrado com títulos duplicados em cartórios diferentes", correct: false },
+                    { text: "(4) Plantação irregular de grãos em áreas não autorizadas", correct: false }
+                ]
+            },
+            {
+                title: "Título Definitivo",
+                question: "Qual é o documento final entregue ao agricultor familiar após a regularização?",
+                options: [
+                    { text: "(1) Cédula de Identidade Civil (RG)", correct: false },
+                    { text: "(2) Título de Domínio Definitivo registrado", correct: true },
+                    { text: "(3) Cartão de CNPJ Rural", correct: false },
+                    { text: "(4) Requisição de posse emitida por juiz estadual", correct: false }
+                ]
+            },
+            {
+                title: "Direito de Solicitação",
+                question: "Quem pode requerer os serviços de regularização fundiária ao INTERPI?",
+                options: [
+                    { text: "(1) Somente prefeitos e deputados", correct: false },
+                    { text: "(2) Qualquer cidadão que ocupe terra devoluta de forma mansa e pacífica", correct: true },
+                    { text: "(3) Apenas empresários e multinacionais do agronegócio", correct: false },
+                    { text: "(4) Exclusivamente agrônomos e topógrafos cadastrados", correct: false }
+                ]
+            }
+        ];
+
+        let puzzles = [];
+
+        // Inicializar no carregamento da página
+        window.addEventListener('load', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            player_id = urlParams.get('player_id');
+            player_name = urlParams.get('player_name') || 'Jogador';
+
+            if (!player_id) {
+                // Se não vier dados do portal, redireciona de volta
+                window.location.href = '/index.html';
+                return;
+            }
+
+            document.getElementById('playerName').textContent = player_name.split(' ')[0];
+            
+            // Carregar imagens do sidebar do banco
+            await loadSidebarImages();
+            
+            // Iniciar Jogo
+            startGameAuto();
+        });
+
+        async function loadSidebarImages() {
+            try {
+                const response = await fetch('/api/config');
+                const data = await response.json();
+                if (response.ok && data.success && data.config) {
+                    if (data.config.sidebar_esquerda) {
+                        const img = document.getElementById('imgSidebarLeft');
+                        if (img) {
+                            img.src = data.config.sidebar_esquerda;
+                            img.style.display = 'block';
+                        }
+                    }
+                    if (data.config.sidebar_direita) {
+                        const img = document.getElementById('imgSidebarRight');
+                        if (img) {
+                            img.src = data.config.sidebar_direita;
+                            img.style.display = 'block';
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('Erro ao carregar imagens do sidebar:', err);
+            }
+        }
+
+        function shuffleAndSelectPuzzles() {
+            const shuffled = [...allPuzzles].sort(() => 0.5 - Math.random());
+            puzzles = shuffled.slice(0, 3);
+        }
+
+        function startGameAuto() {
+            gameState.score = 0;
+            gameState.level = 1;
+            gameState.documentsCollected = 0;
+            gameState.playerPosition = { x: 50, y: 350 };
+            gameState.gameActive = true;
+
+            document.getElementById('playerScore').textContent = '0';
+            
+            shuffleAndSelectPuzzles();
+            gameStartTime = Date.now();
+            initializeLevel(1);
+        }
+
+        function initializeLevel(level) {
+            gameState.level = level;
+            gameState.documentsCollected = 0;
+            gameState.playerPosition = { x: 50, y: 350 };
+            gameState.gameActive = true;
+
+            // Atualizar HUD
+            document.getElementById('currentLevel').textContent = level;
+            document.getElementById('documentsCollected').textContent = '0';
+
+            // Limpar elementos antigos do jogo
+            const existingElements = document.querySelectorAll('.player, .document, .obstacle');
+            existingElements.forEach(el => el.remove());
+
+            // Criar jogador
+            createPlayer();
+
+            // Criar elementos do nível
+            createLevelElements(level);
+
+            // Escutar eventos de movimentação
+            document.addEventListener('keydown', handleKeyPress);
+        }
+
+        function createPlayer() {
+            const player = document.createElement('div');
+            player.className = 'player';
+            player.id = 'player';
+
+            const img = document.createElement('img');
+            img.style.width = '45px';
+            img.style.height = '45px';
+            img.src = 'regina_icon.png';
+            img.alt = 'Regina';
+            img.onerror = () => {
+                // Fallback em caso de imagem não carregada
+                img.style.display = 'none';
+                player.style.background = '#ffd700';
+                player.style.borderRadius = '50%';
+                player.style.width = '35px';
+                player.style.height = '35px';
+                player.innerHTML = '👑';
+            };
+
+            player.appendChild(img);
+            player.style.left = gameState.playerPosition.x + 'px';
+            player.style.top = gameState.playerPosition.y + 'px';
+
+            document.getElementById('gameCanvas').appendChild(player);
+        }
+
+        function createLevelElements(level) {
+            const gameCanvas = document.getElementById('gameCanvas');
+            const canvasWidth = 740; // 800 - 60 de margem
+            const canvasHeight = 520; // 600 - 80 de margem
+
+            const documentSymbols = ['📄', '📋', '🗂️'];
+            const obstacleData = {
+                1: [
+                    { x: 180, y: 180, width: 100, height: 45, text: 'Sobreposição 🚧' },
+                    { x: 380, y: 280, width: 100, height: 45, text: 'Conflito ⛔' },
+                    { x: 150, y: 90, width: 120, height: 45, text: 'Reserva Legal 🌲' }
+                ],
+                2: [
+                    { x: 150, y: 150, width: 120, height: 45, text: 'Invasão 🚫' },
+                    { x: 320, y: 240, width: 100, height: 45, text: 'Área de Preservação 🐦' },
+                    { x: 500, y: 160, width: 110, height: 45, text: 'Terras Indígenas 🏹' },
+                    { x: 100, y: 350, width: 120, height: 45, text: 'Posse Irregular 🚧' }
+                ],
+                3: [
+                    { x: 220, y: 110, width: 100, height: 45, text: 'Litígio ⚖️' },
+                    { x: 340, y: 210, width: 110, height: 45, text: 'Erro Cadastral 📐' },
+                    { x: 180, y: 340, width: 120, height: 45, text: 'Topografia Ruim 🧭' },
+                    { x: 500, y: 320, width: 100, height: 45, text: 'Sem Geo 🔍' },
+                    { x: 80, y: 200, width: 90, height: 45, text: 'Desmatamento 🔥' }
+                ]
+            };
+
+            const obstacles = obstacleData[level] || obstacleData[1];
+
+            // Renderizar obstáculos do nível
+            obstacles.forEach(obs => {
+                const obsDiv = document.createElement('div');
+                obsDiv.className = 'obstacle';
+                obsDiv.style.left = `${obs.x}px`;
+                obsDiv.style.top = `${obs.y}px`;
+                obsDiv.style.width = `${obs.width}px`;
+                obsDiv.style.height = `${obs.height}px`;
+                obsDiv.textContent = obs.text;
+                gameCanvas.appendChild(obsDiv);
+            });
+
+            // Gerar 3 documentos em posições válidas (não sobrepostas com obstáculos)
+            for (let i = 0; i < 3; i++) {
+                let x, y;
+                let valid = false;
+                let attempts = 0;
+
+                while (!valid && attempts < 100) {
+                    x = 60 + Math.floor(Math.random() * (canvasWidth - 100));
+                    y = 80 + Math.floor(Math.random() * (canvasHeight - 120));
+                    
+                    valid = true;
+                    // Checar sobreposição com obstáculos
+                    for (let obs of obstacles) {
+                        if (x < obs.x + obs.width + 10 &&
+                            x + 35 > obs.x - 10 &&
+                            y < obs.y + obs.height + 10 &&
+                            y + 35 > obs.y - 10) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    attempts++;
+                }
+
+                const docDiv = document.createElement('div');
+                docDiv.className = 'document';
+                docDiv.innerHTML = documentSymbols[i];
+                docDiv.style.left = `${x}px`;
+                docDiv.style.top = `${y}px`;
+                gameCanvas.appendChild(docDiv);
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (!gameState.gameActive) return;
+
+            const player = document.getElementById('player');
+            if (!player) return;
+
+            const step = 20;
+            const size = 40;
+            const canvasWidth = 800;
+            const canvasHeight = 600;
+            const hudHeight = 70;
+            const footerMargin = 10;
+
+            let currentX = parseInt(player.style.left) || 0;
+            let currentY = parseInt(player.style.top) || 0;
+            let newX = currentX;
+            let newY = currentY;
+
+            if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') {
+                newY = Math.max(hudHeight, currentY - step);
+            } else if (event.key === 'ArrowDown' || event.key === 's' || event.key === 'S') {
+                newY = Math.min(canvasHeight - size - footerMargin, currentY + step);
+            } else if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
+                newX = Math.max(footerMargin, currentX - step);
+            } else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
+                newX = Math.min(canvasWidth - size - footerMargin, currentX + step);
+            } else {
+                return; // Outras teclas não nos interessam
+            }
+
+            event.preventDefault();
+
+            // Checar colisão com obstáculos
+            if (!checkCollision(newX, newY)) {
+                player.style.left = newX + 'px';
+                player.style.top = newY + 'px';
+                gameState.playerPosition = { x: newX, y: newY };
+
+                // Checar se coletou documentos
+                checkDocumentCollection(newX, newY);
+            }
+        }
+
+        function checkCollision(x, y) {
+            const obstacles = document.querySelectorAll('.obstacle');
+            const pSize = 40;
+
+            for (let obs of obstacles) {
+                const obsX = parseInt(obs.style.left);
+                const obsY = parseInt(obs.style.top);
+                const obsW = parseInt(obs.style.width);
+                const obsH = parseInt(obs.style.height);
+
+                if (x < obsX + obsW &&
+                    x + pSize > obsX &&
+                    y < obsY + obsH &&
+                    y + pSize > obsY) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function checkDocumentCollection(x, y) {
+            const documents = document.querySelectorAll('.document');
+            const pSize = 40;
+            const dSize = 32;
+
+            documents.forEach(doc => {
+                const docX = parseInt(doc.style.left);
+                const docY = parseInt(doc.style.top);
+
+                if (x < docX + dSize &&
+                    x + pSize > docX &&
+                    y < docY + dSize &&
+                    y + pSize > docY) {
+                    
+                    doc.remove();
+                    gameState.documentsCollected++;
+                    document.getElementById('documentsCollected').textContent = gameState.documentsCollected;
+                    
+                    // Adicionar som ou efeito visual (pontos)
+                    gameState.score += 20;
+                    document.getElementById('playerScore').textContent = gameState.score;
+
+                    if (gameState.documentsCollected >= 3) {
+                        showQuiz();
+                    }
+                }
+            });
+        }
+
+        function showQuiz() {
+            gameState.gameActive = false;
+            const puzzle = puzzles[gameState.level - 1];
+            if (!puzzle) return;
+
+            document.getElementById('puzzleTitle').textContent = puzzle.title;
+            document.getElementById('puzzleQuestion').textContent = puzzle.question;
+
+            const optionsContainer = document.getElementById('puzzleOptions');
+            optionsContainer.innerHTML = '';
+
+            puzzle.options.forEach((opt, index) => {
+                const optDiv = document.createElement('div');
+                optDiv.className = 'puzzle-option';
+                optDiv.textContent = opt.text;
+                optDiv.onclick = () => selectPuzzleOption(opt.correct, index);
+                optionsContainer.appendChild(optDiv);
+            });
+
+            document.getElementById('puzzleModal').style.display = 'flex';
+            document.addEventListener('keydown', handlePuzzleKey);
+        }
+
+        function handlePuzzleKey(event) {
+            const key = event.key;
+            if (['1', '2', '3', '4'].includes(key)) {
+                const index = parseInt(key) - 1;
+                const options = document.querySelectorAll('.puzzle-option');
+                if (options[index]) {
+                    const puzzle = puzzles[gameState.level - 1];
+                    if (puzzle && puzzle.options[index]) {
+                        const isCorrect = puzzle.options[index].correct;
+                        selectPuzzleOption(isCorrect, index);
+                    }
+                }
+            }
+        }
+
+        function selectPuzzleOption(isCorrect, selectedIndex) {
+            // Remover listener para evitar múltipla seleção
+            document.removeEventListener('keydown', handlePuzzleKey);
+            
+            const options = document.querySelectorAll('.puzzle-option');
+            
+            if (isCorrect) {
+                options[selectedIndex].style.background = '#2e7d32';
+                options[selectedIndex].style.borderColor = '#4caf50';
+                gameState.score += 100;
+            } else {
+                options[selectedIndex].style.background = '#c62828';
+                options[selectedIndex].style.borderColor = '#ff5252';
+                gameState.score = Math.max(0, gameState.score - 50); // Penalização
+
+                // Destacar a correta
+                const puzzle = puzzles[gameState.level - 1];
+                puzzle.options.forEach((opt, i) => {
+                    if (opt.correct && options[i]) {
+                        options[i].style.background = '#2e7d32';
+                        options[i].style.borderColor = '#4caf50';
+                    }
+                });
+            }
+
+            document.getElementById('playerScore').textContent = gameState.score;
+
+            // Esperar 1.5s antes de avançar
+            setTimeout(() => {
+                document.getElementById('puzzleModal').style.display = 'none';
+                completeLevel();
+            }, 1500);
+        }
+
+        function completeLevel() {
+            const completions = [
+                "Você completou a regularização do Imóvel Urbano! Fase 1 concluída.",
+                "Terras rurais de agricultura familiar regularizadas! Fase 2 concluída.",
+                "Georreferenciamento e demarcação validados! Processo concluído!"
+            ];
+
+            document.getElementById('completionMessage').textContent = completions[gameState.level - 1];
+            document.getElementById('levelComplete').style.display = 'block';
+
+            setTimeout(() => {
+                document.getElementById('levelComplete').style.display = 'none';
+
+                if (gameState.level < 3) {
+                    initializeLevel(gameState.level + 1);
+                } else {
+                    finishGame();
+                }
+            }, 2000);
+        }
+
+        async function finishGame() {
+            gameState.gameActive = false;
+            gameEndTime = Date.now();
+            
+            const totalTimeMs = gameEndTime - gameStartTime;
+            const totalSeconds = Math.floor(totalTimeMs / 1000);
+            
+            // Mostrar overlay de salvamento
+            document.getElementById('savingOverlay').style.display = 'flex';
+
+            try {
+                // Enviar pontuação para o backend
+                const response = await fetch('/api/score', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        jogador_id: parseInt(player_id),
+                        jogo_id: 'regulariza_avanca',
+                        score: gameState.score,
+                        tempo_segundos: totalSeconds,
+                        nivel_completo: 3
+                    })
+                });
+
+                if (response.ok) {
+                    console.log('Pontuação registrada no backend com sucesso!');
+                }
+            } catch (error) {
+                console.error('Falha ao registrar pontuação no banco de dados:', error);
+            }
+
+            // Redireciona de volta para o portal enviando resultados
+            setTimeout(() => {
+                window.location.href = `/index.html?game_over=1&game_id=regulariza_avanca&score=${gameState.score}&time=${totalSeconds}&player_name=${encodeURIComponent(player_name)}&player_id=${player_id}`;
+            }, 1000);
+        }
+    </script>
+</body>
+
+</html>

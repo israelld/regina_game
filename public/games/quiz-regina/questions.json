@@ -1,0 +1,498 @@
+[
+  {
+    "id": 1,
+    "category": "Conhecimento geral sobre o REGINA",
+    "prompt": "O que é o sistema REGINA?",
+    "options": [
+      "Um sistema exclusivo para controle financeiro do Estado.",
+      "Um sistema de gestão e processamento de informações e procedimentos relacionados à regularização fundiária do INTERPI.",
+      "Uma plataforma exclusiva para emissão de certidões fiscais."
+    ],
+    "correct": 1,
+    "explanation": "O REGINA é uma plataforma tecnológica destinada a apoiar os procedimentos de regularização fundiária e a gestão das informações institucionais do INTERPI."
+  },
+  {
+    "id": 2,
+    "category": "Conhecimento geral sobre o REGINA",
+    "prompt": "Qual é o principal objetivo do REGINA?",
+    "options": [
+      "Substituir todos os órgãos públicos estaduais.",
+      "Gerenciar exclusivamente contratos administrativos.",
+      "Digitalizar, organizar, integrar e apoiar os procedimentos de regularização fundiária."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 3,
+    "category": "Conhecimento geral sobre o REGINA",
+    "prompt": "O REGINA é utilizado para:",
+    "options": [
+      "Gestão de processos fundiários, cadastros, informações territoriais, tramitação e gestão institucional.",
+      "Exclusivamente emissão de notas fiscais.",
+      "Exclusivamente controle de frequência de servidores."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 4,
+    "category": "Conhecimento geral sobre o REGINA",
+    "prompt": "O REGINA pode atender diferentes perfis de usuários?",
+    "options": [
+      "Não, somente o Diretor-Geral pode utilizar o sistema.",
+      "Sim, conforme os perfis, permissões e atribuições institucionais.",
+      "Sim, mas todos os usuários possuem acesso irrestrito."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 5,
+    "category": "Conhecimento geral sobre o REGINA",
+    "prompt": "O REGINA é exclusivamente um sistema de emissão de títulos?",
+    "options": [
+      "Sim, não possui outras funcionalidades.",
+      "Sim, somente permite gerar PDFs.",
+      "Não, possui funcionalidades relacionadas a processos, cadastro, diagnóstico territorial, cartórios, BI, mapas e gestão."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 6,
+    "category": "Cadastro social e atendimento",
+    "prompt": "Qual é a finalidade do cadastro social no REGINA?",
+    "options": [
+      "Registrar informações dos requerentes e beneficiários necessários à instrução dos procedimentos fundiários.",
+      "Registrar exclusivamente despesas administrativas.",
+      "Cadastrar apenas servidores públicos."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 7,
+    "category": "Cadastro social e atendimento",
+    "prompt": "O cadastro social garante automaticamente a emissão de um título?",
+    "options": [
+      "Sim, após o preenchimento o título é automaticamente emitido.",
+      "Não, o cadastro é uma etapa e o processo depende das análises e dos requisitos legais.",
+      "Sim, desde que o usuário tenha CPF."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 8,
+    "category": "Cadastro social e atendimento",
+    "prompt": "Quais informações podem compor o cadastro social?",
+    "options": [
+      "Apenas nome e telefone.",
+      "Apenas coordenadas geográficas.",
+      "Identificação, documentos, informações familiares, socioeconômicas e outros elementos exigidos no procedimento."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 9,
+    "category": "Cadastro social e atendimento",
+    "prompt": "O REGINA permite o tratamento de processos individuais e coletivos?",
+    "options": [
+      "Sim, conforme as funcionalidades e os fluxos implementados.",
+      "Não, somente processos individuais.",
+      "Não, somente processos coletivos."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 10,
+    "category": "Cadastro social e atendimento",
+    "prompt": "O que caracteriza um processo coletivo de regularização fundiária?",
+    "options": [
+      "Um processo que trata exclusivamente de servidores.",
+      "Um procedimento que pode envolver comunidades, conjuntos de ocupações ou grupos de beneficiários.",
+      "Um processo que não exige análise territorial."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 11,
+    "category": "Diagnóstico territorial e geoprocessamento",
+    "prompt": "O que é o diagnóstico territorial no REGINA?",
+    "options": [
+      "Uma ferramenta exclusiva para emissão de boletos.",
+      "Uma etapa exclusivamente financeira.",
+      "Um conjunto de informações técnicas e territoriais que subsidiam a análise fundiária."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 12,
+    "category": "Diagnóstico territorial e geoprocessamento",
+    "prompt": "Qual é a importância do diagnóstico territorial?",
+    "options": [
+      "Apoiar a análise do território, ocupação, limites e informações relevantes para a regularização.",
+      "Substituir todos os documentos do requerente.",
+      "Eliminar a necessidade de análise jurídica."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 13,
+    "category": "Diagnóstico territorial e geoprocessamento",
+    "prompt": "O REGINA pode utilizar informações geoespaciais?",
+    "options": [
+      "Não, trabalha exclusivamente com texto.",
+      "Sim, pode trabalhar com dados geográficos, mapas e informações territoriais.",
+      "Não, porque mapas são exclusivamente externos."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 14,
+    "category": "Diagnóstico territorial e geoprocessamento",
+    "prompt": "O que é uma análise geoespacial?",
+    "options": [
+      "Uma análise exclusiva de documentos financeiros.",
+      "Uma análise exclusivamente jurídica.",
+      "Uma análise que utiliza informações geográficas, coordenadas, mapas e dados espaciais."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 15,
+    "category": "Diagnóstico territorial e geoprocessamento",
+    "prompt": "A identificação de sobreposição de imóveis pode ser auxiliada pelo REGINA?",
+    "options": [
+      "Sim, por meio de recursos de análise geoespacial e dados disponíveis.",
+      "Não, porque o sistema não trabalha com dados territoriais.",
+      "Sim, mas somente por meio de documentos impressos."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 16,
+    "category": "Processos e tramitação",
+    "prompt": "O que significa que um processo está pendente?",
+    "options": [
+      "Que o processo foi definitivamente encerrado.",
+      "Que existe uma providência, documentação, análise ou atividade a ser realizada.",
+      "Que o processo foi automaticamente aprovado."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 17,
+    "category": "Processos e tramitação",
+    "prompt": "O REGINA permite acompanhar movimentações e etapas de processos?",
+    "options": [
+      "Não, o sistema não registra movimentações.",
+      "Somente por meio de planilhas externas.",
+      "Sim, conforme as funcionalidades e permissões de acesso."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 18,
+    "category": "Processos e tramitação",
+    "prompt": "É possível anexar documentos a processos no REGINA?",
+    "options": [
+      "Sim, conforme o perfil de acesso, as permissões e as funcionalidades disponíveis.",
+      "Não, o sistema não permite documentos.",
+      "Somente documentos financeiros."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 19,
+    "category": "Processos e tramitação",
+    "prompt": "O REGINA possui integração com o SEI?",
+    "options": [
+      "Não, os sistemas não possuem qualquer integração.",
+      "Sim, existem funcionalidades de integração com o SEI para apoiar fluxos documentais e administrativos.",
+      "Sim, mas somente para cadastro de servidores."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 20,
+    "category": "Processos e tramitação",
+    "prompt": "O que acontece quando um processo é encaminhado para outra unidade?",
+    "options": [
+      "O processo é automaticamente cancelado.",
+      "O processo deixa de existir no REGINA.",
+      "O processo segue o fluxo de tramitação, podendo demandar análise, providências ou manifestação da unidade destinatária."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 21,
+    "category": "Cartórios e CERURB-JUS",
+    "prompt": "Qual é a finalidade do módulo Cartório no REGINA?",
+    "options": [
+      "Apoiar a comunicação e o encaminhamento eletrônico de documentos e títulos aos serviços de registro de imóveis.",
+      "Controlar exclusivamente o pagamento de salários.",
+      "Substituir integralmente os cartórios."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 22,
+    "category": "Cartórios e CERURB-JUS",
+    "prompt": "O REGINA pode encaminhar títulos eletronicamente aos cartórios integrados?",
+    "options": [
+      "Não, os títulos precisam ser enviados exclusivamente por correio.",
+      "Sim, conforme os fluxos e as integrações institucionais disponíveis.",
+      "Não, o sistema não possui funcionalidades registrais."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 23,
+    "category": "Cartórios e CERURB-JUS",
+    "prompt": "O registro imobiliário é realizado pelo REGINA?",
+    "options": [
+      "Sim, o sistema substitui o registrador.",
+      "Sim, sem participação da serventia.",
+      "Não, o REGINA facilita o encaminhamento, mas o registro é realizado pelo serviço registral competente."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 24,
+    "category": "Cartórios e CERURB-JUS",
+    "prompt": "O CERURB-JUS está relacionado a quais atividades?",
+    "options": [
+      "Articulação e integração de procedimentos de regularização fundiária com os fluxos registrais e institucionais.",
+      "Controle exclusivo de folha de pagamento.",
+      "Gestão de contratos de terceirização."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 25,
+    "category": "Cartórios e CERURB-JUS",
+    "prompt": "Quais serviços podem estar contemplados nas integrações registrais?",
+    "options": [
+      "Exclusivamente emissão de notas fiscais.",
+      "Abertura de matrícula, averbações e outros atos registrais previstos nos fluxos integrados.",
+      "Exclusivamente cadastro de servidores."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 26,
+    "category": "BI, indicadores e planejamento",
+    "prompt": "O que é Business Intelligence (BI) no REGINA?",
+    "options": [
+      "Um módulo exclusivo de atendimento telefônico.",
+      "Uma ferramenta exclusivamente de armazenamento de documentos.",
+      "Um conjunto de recursos para análise de dados, indicadores, relatórios e apoio à gestão."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 27,
+    "category": "BI, indicadores e planejamento",
+    "prompt": "Quais indicadores podem ser apresentados nos BI do REGINA?",
+    "options": [
+      "Títulos emitidos, processos, beneficiários, municípios, metas e indicadores de produtividade.",
+      "Exclusivamente despesas com combustível.",
+      "Exclusivamente quantidade de servidores."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 28,
+    "category": "BI, indicadores e planejamento",
+    "prompt": "Os mapas de planejamento podem apoiar o INTERPI?",
+    "options": [
+      "Não, os mapas não possuem aplicação na gestão fundiária.",
+      "Sim, podem apoiar o planejamento territorial, a distribuição de ações e a análise geográfica.",
+      "Somente para impressão de documentos."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 29,
+    "category": "BI, indicadores e planejamento",
+    "prompt": "Os indicadores do REGINA podem auxiliar a gestão institucional?",
+    "options": [
+      "Não, os indicadores são exclusivamente decorativos.",
+      "Somente para consulta de usuários externos.",
+      "Sim, podem subsidiar planejamento, monitoramento de metas, análise de produtividade e tomada de decisão."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 30,
+    "category": "BI, indicadores e planejamento",
+    "prompt": "É possível cruzar informações do REGINA com outras bases de dados?",
+    "options": [
+      "Sim, por meio de integrações, APIs e mecanismos de interoperabilidade, observadas as regras aplicáveis.",
+      "Não, o REGINA não permite integração.",
+      "Sim, sem necessidade de segurança ou autorização."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 31,
+    "category": "Legislação fundiária",
+    "prompt": "Qual legislação federal é uma referência importante para a regularização fundiária urbana e rural?",
+    "options": [
+      "Lei Federal nº 8.112/1990.",
+      "Lei Federal nº 13.465/2017.",
+      "Lei Federal nº 9.099/1995."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 32,
+    "category": "Legislação fundiária",
+    "prompt": "A Lei Estadual nº 7.294/2019 do Piauí está relacionada a:",
+    "options": [
+      "Regulamentação exclusiva da educação estadual.",
+      "Gestão de servidores públicos.",
+      "Política estadual de regularização das ocupações em terras públicas e devolutas estaduais, conforme suas disposições."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 33,
+    "category": "Legislação fundiária",
+    "prompt": "Qual o Provimento para o REGINA Cartório:",
+    "options": [
+      "PROVIMENTO CORREGEDORIA DO FORO EXTRAJUDICIAL Nº 50, DE 1º DE JUNHO DE 2023..",
+      "PROVIMENTO CORREGEDORIA DO FORO EXTRAJUDICIAL Nº 80, DE 1º DE JUNHO DE 2024..",
+      "PROVIMENTO CORREGEDORIA DO FORO EXTRAJUDICIAL Nº 90, DE 1º DE JUNHO DE 2025.."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 34,
+    "category": "Legislação fundiária",
+    "prompt": "Estabelece a Lista de Verificação de Documentos para a entrada de requerimentos em processos de regularização fundiária e dominial no âmbito do INTERPI, está relacionada a?",
+    "options": [
+      "PORTARIA Nº 95, DE 09 DE MARÇO DE 2026.",
+      "PORTARIA Nº 81, DE 08 DE MARÇO DE 2024.",
+      "PORTARIA Nº 11, DE 10 DE MARÇO DE 2025."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 35,
+    "category": "Legislação fundiária",
+    "prompt": "A Regulamenta a Lei nº 7.294, de 10 de dezembro de 2019, que dispõe sobre a Política de Regularização Fundiária no Estado do Piauí para ocupações de povos e comunidades tradicionais está relacionada a:",
+    "options": [
+      "Decreto nº 19.490, de 02 de março de 2021.",
+      "Decreto nº 21.469, de 05 de agosto de 2022.",
+      "DECRETO Nº 22.407, DE 12 DE SETEMBRO DE 2023."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 36,
+    "category": "Legislação fundiária",
+    "prompt": "Qual é a finalidade da Lei nº 13.709/2018 (LGPD)?",
+    "options": [
+      "Regulamentar o tratamento de dados pessoais, inclusive no âmbito da administração pública.",
+      "Regulamentar exclusivamente a emissão de títulos fundiários.",
+      "Criar os cartórios de registro de imóveis."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 37,
+    "category": "Legislação fundiária",
+    "prompt": "O que é a análise de cadeia dominial?",
+    "options": [
+      "Uma análise exclusivamente financeira.",
+      "Uma análise da origem, transmissão e continuidade dos registros e documentos de domínio de um imóvel.",
+      "Uma análise de frequência de servidores."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 38,
+    "category": "Legislação fundiária",
+    "prompt": "O que caracteriza a Regularização Fundiária Onerosa (RFO)?",
+    "options": [
+      "Uma modalidade exclusivamente gratuita.",
+      "Um procedimento exclusivo para servidores públicos.",
+      "Uma modalidade que pode envolver pagamento, observados os critérios legais e administrativos aplicáveis."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 39,
+    "category": "Legislação fundiária",
+    "prompt": "O que caracteriza a Regularização Fundiária por Doação (RFD)?",
+    "options": [
+      "Uma modalidade que pode envolver a transferência de imóvel público mediante doação, observados os requisitos legais.",
+      "Uma modalidade exclusivamente de cobrança de impostos.",
+      "Um procedimento de registro de servidores."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 40,
+    "category": "Legislação fundiária",
+    "prompt": "O sistema REGINA pode decidir sozinho sobre o direito à regularização fundiária?",
+    "options": [
+      "Sim, toda decisão é automática.",
+      "Não. O sistema apoia os procedimentos, mas a decisão depende da análise e da autoridade competente, observados os requisitos legais.",
+      "Sim, desde que o cadastro social esteja preenchido."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 41,
+    "category": "Segurança, acesso e responsabilidade",
+    "prompt": "O acesso ao REGINA é livre para qualquer pessoa?",
+    "options": [
+      "Sim, todos possuem acesso irrestrito.",
+      "Sim, basta acessar o endereço do sistema.",
+      "Não. O acesso depende de credenciais, permissões e autorização conforme o perfil de usuário."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 42,
+    "category": "Segurança, acesso e responsabilidade",
+    "prompt": "Por que o REGINA utiliza diferentes perfis de acesso?",
+    "options": [
+      "Para controlar permissões, organizar atribuições e proteger informações.",
+      "Para impedir o uso do sistema.",
+      "Para permitir que todos alterem todos os processos."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 43,
+    "category": "Segurança, acesso e responsabilidade",
+    "prompt": "O tratamento de dados pessoais no REGINA deve observar:",
+    "options": [
+      "Apenas a vontade do usuário.",
+      "A Lei Geral de Proteção de Dados Pessoais (LGPD) e as demais normas aplicáveis.",
+      "Exclusivamente regras informais."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 44,
+    "category": "Segurança, acesso e responsabilidade",
+    "prompt": "Os dados dos processos fundiários podem ser compartilhados livremente?",
+    "options": [
+      "Sim, sem qualquer controle.",
+      "Sim, inclusive dados pessoais sensíveis, sem finalidade.",
+      "Não. O compartilhamento deve observar finalidade, base legal, necessidade, segurança e regras de proteção de dados."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 45,
+    "category": "Segurança, acesso e responsabilidade",
+    "prompt": "Qual é a importância da atualização das informações no REGINA?",
+    "options": [
+      "Garantir maior qualidade, confiabilidade, consistência e eficiência na gestão dos dados e processos.",
+      "Apenas aumentar o volume de registros.",
+      "Eliminar a necessidade de fiscalização."
+    ],
+    "correct": 0
+  }
+]

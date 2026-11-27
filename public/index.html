@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Games Regina - Portal de Jogos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Tela de Login por PIN (Acesso restrito) -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-card">
+            <h2>🔑 Games Regina</h2>
+            <p>Acesso restrito para eventos do INTERPI. Digite o código de acesso para entrar.</p>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label for="eventPin">Código do Evento</label>
+                    <input type="password" id="eventPin" class="input-field" placeholder="••••••••" required autocomplete="off">
+                </div>
+                <button type="submit" class="btn btn-primary">Entrar no Portal</button>
+                <div id="loginError" class="error-msg">Código de evento inválido. Tente novamente.</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Container Principal do Portal -->
+    <div class="portal-container">
+        <header style="position: relative;">
+            <button id="settingsBtn" class="settings-btn" onclick="openSettingsModal()" title="Configurações" style="display: none;">⚙️</button>
+            <h1>Games Regina</h1>
+            <p>Selecione um jogo e divirta-se nos eventos de regularização fundiária!</p>
+        </header>
+
+        <!-- Grid de Seleção de Jogos -->
+        <main class="games-grid">
+            <!-- Card Jogo 1 -->
+            <div class="game-card" onclick="openRegisterModal('regulariza_avanca')">
+                <div class="game-card-icon">🏠</div>
+                <div class="game-card-content">
+                    <h3>Regulariza & Avança</h3>
+                    <p>Entre no labirinto de regularização! Colete documentos fundiários importantes e responda às questões do quiz para testar seus conhecimentos e pontuar!</p>
+                    <div class="game-card-footer">
+                        <span>Jogar Agora →</span>
+                        <small>Teclado ou Controle</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Jogo 2 -->
+            <div class="game-card" onclick="openRegisterModal('entrega_titulos')">
+                <div class="game-card-icon">📄</div>
+                <div class="game-card-content">
+                    <h3>Entrega de Títulos</h3>
+                    <p>Ajude o funcionário do INTERPI a entregar títulos de terra para as famílias no sertão. Seja rápido! Arremesse os títulos antes que os moradores saiam de cena.</p>
+                    <div class="game-card-footer">
+                        <span>Jogar Agora →</span>
+                        <small>Teclado ou Controle</small>
+                    </div>
+                </div>
+            </div>
+            <a href="/games/quiz-regina/" class="game-card quiz-card" onclick="event.preventDefault(); openRegisterModal('quiz_regina')">
+                <div class="game-card-icon" aria-hidden="true">❓</div>
+                <div class="game-card-content">
+                    <h3>Quiz REGINA</h3>
+                    <p>Teste seus conhecimentos sobre o sistema REGINA e a regularização fundiária.</p>
+                    <div class="game-card-footer"><span>Jogar Agora →</span></div>
+                </div>
+            </a>
+        </main>
+
+        <!-- Seção de Classificação (Leaderboards) -->
+        <section class="leaderboard-section">
+            <div class="leaderboard-header">
+                <div class="leaderboard-title">
+                    <span>🏆</span> Ranking dos Melhores Jogadores
+                </div>
+                <div class="tabs">
+                    <button id="tabBtnRegulariza" class="tab-btn active" onclick="switchLeaderboard('regulariza_avanca')">Regulariza & Avança</button>
+                    <button id="tabBtnEntrega" class="tab-btn" onclick="switchLeaderboard('entrega_titulos')">Entrega de Títulos</button>
+                    <button id="tabBtnQuiz" class="tab-btn" onclick="switchLeaderboard('quiz_regina')">Quiz REGINA</button>
+                </div>
+            </div>
+
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Posição</th>
+                        <th>Jogador</th>
+                        <th>Instagram</th>
+                        <th>Pontuação</th>
+                        <th>Tempo</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody">
+                    <!-- Preenchido dinamicamente via JS -->
+                </tbody>
+            </table>
+        </section>
+
+        <footer>
+            <p>&copy; 2026 Games Regina - Ecosistema de Jogos do INTERPI. Todos os direitos reservados.</p>
+        </footer>
+    </div>
+
+    <!-- Modal de Cadastro Pré-Partida -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeRegisterModal()">&times;</button>
+            <h3 id="modalGameTitle">Cadastro do Jogador</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-bottom: 25px;">
+                Preencha seus dados para entrar na rodada e competir no ranking!
+            </p>
+            <form id="registerForm" onsubmit="handleStartRound(event)">
+                <input type="hidden" id="selectedGameId">
+                
+                <div class="input-group">
+                    <label for="playerName">Nome Completo <span style="color: var(--error-color)">*</span></label>
+                    <input type="text" id="playerName" class="input-field" placeholder="Ex: Maria da Silva" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="playerWhatsapp">WhatsApp (Opcional)</label>
+                    <input type="tel" id="playerWhatsapp" class="input-field" placeholder="Ex: (86) 99999-9999">
+                </div>
+
+                <div class="input-group">
+                    <label for="playerInstagram">Instagram @ (Opcional)</label>
+                    <input type="text" id="playerInstagram" class="input-field" placeholder="Ex: @mariae_silva">
+                </div>
+
+                <div class="input-group">
+                    <label for="playerEmail">E-mail (Opcional)</label>
+                    <input type="email" id="playerEmail" class="input-field" placeholder="Ex: maria@email.com">
+                </div>
+
+                <button type="submit" class="btn btn-secondary" style="margin-top: 10px;">
+                    Iniciar Partida 🚀
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Configurações (Upload de Imagens do Sidebar) -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeSettingsModal()">&times;</button>
+            <h3>⚙️ Configurações</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-bottom: 25px;">
+                Altere as imagens das barras laterais (sidebars) exibidas nos jogos.
+            </p>
+            <form id="settingsForm" onsubmit="handleSaveSettings(event)">
+                <div class="input-group">
+                    <label>Imagem da Barra Esquerda (Sidebar Esquerda)</label>
+                    <input type="file" id="inputSidebarLeft" class="input-field" accept="image/*" onchange="previewImage(this, 'previewLeft')">
+                    <img id="previewLeft" class="img-preview" alt="Preview Esquerda">
+                </div>
+
+                <div class="input-group" style="margin-top: 15px;">
+                    <label>Imagem da Barra Direita (Sidebar Direita)</label>
+                    <input type="file" id="inputSidebarRight" class="input-field" accept="image/*" onchange="previewImage(this, 'previewRight')">
+                    <img id="previewRight" class="img-preview" alt="Preview Direita">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="margin-top: 25px;">
+                    Salvar Imagens 💾
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Resultado/Fim de Jogo -->
+    <div id="resultModal" class="modal">
+        <div class="modal-content" style="text-align: center;">
+            <button class="close-btn" onclick="closeResultModal()">&times;</button>
+            <h3 style="color: var(--accent-color); font-size: 2.2rem; margin-bottom: 10px;">🎮 Fim de Partida!</h3>
+            <p id="resultCongrats" style="font-size: 1.2rem; font-weight: 600; margin-bottom: 20px;"></p>
+            
+            <div style="background: rgba(0,0,0,0.3); border-radius: 15px; padding: 20px; border: 1px solid var(--card-border); margin-bottom: 25px;">
+                <div style="display: flex; justify-content: space-around;">
+                    <div>
+                        <div style="color: var(--text-muted); font-size: 0.9rem;">Pontuação</div>
+                        <div id="resultScore" style="font-size: 1.8rem; font-weight: 800; color: var(--primary-color);">0</div>
+                    </div>
+                    <div style="border-left: 1px solid var(--card-border);"></div>
+                    <div>
+                        <div style="color: var(--text-muted); font-size: 0.9rem;">Tempo de Jogo</div>
+                        <div id="resultTime" style="font-size: 1.8rem; font-weight: 800; color: var(--secondary-color);">0s</div>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" onclick="closeResultModal()">Ver Ranking Geral 🏆</button>
+        </div>
+    </div>
+
+    <script>
+        let currentLeaderboardGame = 'regulariza_avanca';
+        const games = {
+            regulariza_avanca: { name: 'Regulariza & Avança', path: 'regulariza-avanca', tab: 'tabBtnRegulariza' },
+            entrega_titulos: { name: 'Entrega de Títulos', path: 'entrega-titulos', tab: 'tabBtnEntrega' },
+            quiz_regina: { name: 'Quiz REGINA', path: 'quiz-regina', tab: 'tabBtnQuiz' }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            const ranking = new URLSearchParams(window.location.search).get('ranking');
+            switchLeaderboard(Object.hasOwn(games, ranking) ? ranking : currentLeaderboardGame);
+            checkGameOverParams();
+        });
+
+        // Verifica se o usuário já possui o login do evento salvo
+        function checkAuth() {
+            const isAuth = sessionStorage.getItem('event_logged_in');
+            const loginScreen = document.getElementById('loginScreen');
+            const settingsBtn = document.getElementById('settingsBtn');
+            if (isAuth === 'true') {
+                loginScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loginScreen.style.display = 'none';
+                    if (settingsBtn) settingsBtn.style.display = 'flex';
+                }, 500);
+            } else {
+                loginScreen.style.display = 'flex';
+                loginScreen.style.opacity = '1';
+                if (settingsBtn) settingsBtn.style.display = 'none';
+            }
+        }
+
+        // Lida com o login do evento
+        async function handleLogin(event) {
+            event.preventDefault();
+            const pin = document.getElementById('eventPin').value;
+            const errorMsg = document.getElementById('loginError');
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin })
+                });
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    sessionStorage.setItem('event_logged_in', 'true');
+                    checkAuth();
+                    errorMsg.style.display = 'none';
+                } else {
+                    errorMsg.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Erro no login:', error);
+                errorMsg.textContent = 'Erro ao conectar ao servidor.';
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        // Carregar Leaderboard
+        async function loadLeaderboard(gameId) {
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Carregando classificações...</td></tr>';
+            
+            try {
+                const response = await fetch(`/api/leaderboard?jogo_id=${gameId}`);
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    tbody.innerHTML = '';
+                    if (data.leaderboard.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Nenhum recorde registrado ainda nesta rodada. Seja o primeiro! 🚀</td></tr>';
+                        return;
+                    }
+
+                    data.leaderboard.forEach((row, index) => {
+                        const rank = index + 1;
+                        let rankClass = 'rank-other';
+                        if (rank === 1) rankClass = 'rank-1';
+                        else if (rank === 2) rankClass = 'rank-2';
+                        else if (rank === 3) rankClass = 'rank-3';
+
+                        const tr = document.createElement('tr');
+                        
+                        // Formatar o tempo
+                        const minutes = Math.floor(row.tempo_segundos / 60);
+                        const seconds = row.tempo_segundos % 60;
+                        const timeFormatted = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+
+                        tr.innerHTML = `
+                            <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+                            <td style="font-weight: 600;">${escapeHTML(row.nome)}</td>
+                            <td>${row.instagram ? escapeHTML(row.instagram) : '-'}</td>
+                            <td class="score-col">${row.score} pts</td>
+                            <td class="time-col">${timeFormatted}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch (error) {
+                console.error('Erro ao carregar leaderboard:', error);
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--error-color);">Erro ao carregar classificações do servidor.</td></tr>';
+            }
+        }
+
+        // Alternar abas do Leaderboard
+        function switchLeaderboard(gameId) {
+            if (!Object.hasOwn(games, gameId)) return;
+            currentLeaderboardGame = gameId;
+            for (const [id, game] of Object.entries(games)) {
+                document.getElementById(game.tab).classList.toggle('active', id === gameId);
+            }
+            loadLeaderboard(gameId);
+        }
+
+        // Abrir Modal de Cadastro
+        function openRegisterModal(gameId) {
+            document.getElementById('selectedGameId').value = gameId;
+            const title = `Cadastro: ${games[gameId].name}`;
+            document.getElementById('modalGameTitle').textContent = title;
+            document.getElementById('registerModal').style.display = 'flex';
+        }
+
+        function closeRegisterModal() {
+            document.getElementById('registerModal').style.display = 'none';
+            document.getElementById('registerForm').reset();
+        }
+
+        // Submeter Cadastro e Iniciar Partida
+        async function handleStartRound(event) {
+            event.preventDefault();
+            const gameId = document.getElementById('selectedGameId').value;
+            const nome = document.getElementById('playerName').value.trim();
+            const whatsapp = document.getElementById('playerWhatsapp').value.trim();
+            const instagram = document.getElementById('playerInstagram').value.trim();
+            const email = document.getElementById('playerEmail').value.trim();
+
+            if (!nome) return;
+
+            try {
+                const response = await fetch('/api/jogadores', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nome, whatsapp, instagram, email })
+                });
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    // Armazena as informações do jogador atual na sessão
+                    const playerSession = {
+                        id: data.jogador.id,
+                        nome: data.jogador.nome,
+                        whatsapp: data.jogador.whatsapp,
+                        instagram: data.jogador.instagram,
+                        email: data.jogador.email
+                    };
+                    sessionStorage.setItem('currentPlayer', JSON.stringify(playerSession));
+                    
+                    // Redireciona para o respectivo jogo com parâmetros
+                    const gamePath = games[gameId].path;
+                    window.location.href = `/games/${gamePath}/index.html?player_id=${data.jogador.id}&player_name=${encodeURIComponent(data.jogador.nome)}`;
+                } else {
+                    alert('Erro ao registrar jogador: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Erro ao cadastrar jogador:', error);
+                alert('Erro na conexão com o servidor. A partida não pôde ser iniciada.');
+            }
+        }
+
+        // Verificar parâmetros de fim de jogo na URL
+        function checkGameOverParams() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const gameOver = urlParams.get('game_over');
+            
+            if (gameOver === '1') {
+                const gameId = urlParams.get('game_id');
+                const score = urlParams.get('score');
+                const time = urlParams.get('time');
+                const playerName = urlParams.get('player_name') || 'Jogador';
+
+                // Preencher modal de resultados
+                document.getElementById('resultCongrats').textContent = `Parabéns, ${decodeURIComponent(playerName)}!`;
+                document.getElementById('resultScore').textContent = score;
+                
+                const minutes = Math.floor(parseInt(time) / 60);
+                const seconds = parseInt(time) % 60;
+                document.getElementById('resultTime').textContent = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+
+                // Mostrar modal
+                document.getElementById('resultModal').style.display = 'flex';
+                
+                // Mudar leaderboard ativo para o do jogo finalizado
+                if (gameId) {
+                    switchLeaderboard(gameId);
+                }
+                
+                // Limpar URL limpando parâmetros de busca sem recarregar a página
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        function closeResultModal() {
+            document.getElementById('resultModal').style.display = 'none';
+        }
+
+        function escapeHTML(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Funções do Modal de Configurações
+        async function openSettingsModal() {
+            document.getElementById('settingsModal').style.display = 'flex';
+            
+            // Buscar imagens existentes no banco
+            try {
+                const response = await fetch('/api/config');
+                const data = await response.json();
+                if (response.ok && data.success && data.config) {
+                    if (data.config.sidebar_esquerda) {
+                        const img = document.getElementById('previewLeft');
+                        img.src = data.config.sidebar_esquerda;
+                        img.style.display = 'block';
+                    }
+                    if (data.config.sidebar_direita) {
+                        const img = document.getElementById('previewRight');
+                        img.src = data.config.sidebar_direita;
+                        img.style.display = 'block';
+                    }
+                }
+            } catch (err) {
+                console.error('Erro ao carregar imagens configuradas:', err);
+            }
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').style.display = 'none';
+            document.getElementById('settingsForm').reset();
+            document.getElementById('previewLeft').style.display = 'none';
+            document.getElementById('previewRight').style.display = 'none';
+        }
+
+        // Pré-visualizar imagem carregada e converter para Base64
+        function previewImage(input, previewId) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = document.getElementById(previewId);
+                img.src = e.target.result;
+                img.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Salvar configurações
+        async function handleSaveSettings(event) {
+            event.preventDefault();
+
+            const previewLeftSrc = document.getElementById('previewLeft').src;
+            const previewRightSrc = document.getElementById('previewRight');
+
+            const configs = {};
+            if (previewLeftSrc && previewLeftSrc.startsWith('data:image')) {
+                configs.sidebar_esquerda = previewLeftSrc;
+            }
+            if (previewRightSrc.src && previewRightSrc.src.startsWith('data:image')) {
+                configs.sidebar_direita = previewRightSrc.src;
+            }
+
+            if (Object.keys(configs).length === 0) {
+                alert('Nenhuma nova imagem selecionada.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ configs })
+                });
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    alert('Imagens das barras laterais salvas com sucesso! 🎉');
+                    closeSettingsModal();
+                } else {
+                    alert('Erro ao salvar configurações: ' + data.message);
+                }
+            } catch (err) {
+                console.error('Erro ao salvar imagens:', err);
+                alert('Erro de conexão ao salvar imagens.');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quiz REGINA | Games Regina</title>
+    <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="quiz.css">
+    <script src="quiz.js" defer></script>
+    <script src="../../shared/gamepad.js" defer></script>
+</head>
+<body>
+    <main class="quiz">
+        <header class="quiz-header">
+            <a href="/?ranking=quiz_regina" id="portal">← Portal de jogos</a>
+            <h1>Quiz REGINA</h1>
+        </header>
+        <section class="quiz-panel" aria-labelledby="prompt">
+            <div class="quiz-meta">
+                <p id="stage"></p>
+                <p id="position"></p>
+            </div>
+            <progress id="progress" aria-label="Progresso do módulo" hidden></progress>
+            <h2 id="prompt" tabindex="-1">Carregando perguntas…</h2>
+            <div id="options" class="quiz-options"></div>
+            <p id="feedback" role="status"></p>
+            <button id="next" class="quiz-action" type="button" hidden></button>
+        </section>
+    </main>
+</body>
+</html>

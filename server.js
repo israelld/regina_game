@@ -1,0 +1,226 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const sqlite3 = require('sqlite3').verbose();
+require('dotenv').config();
+
+const app = express();
+const PORT = process.env.PORT || 8080;
+const EVENT_PASSCODE = process.env.EVENT_PASSCODE || 'regina2026';
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Banco de dados SQLite
+// Salva em /data/database.db se a pasta existir (para Docker Volumes), senão no diretório local
+const dbDir = path.join(__dirname, 'data');
+const fs = require('fs');
+if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
+}
+const dbPath = path.join(dbDir, 'database.db');
+const db = new sqlite3.Database(dbPath, (err) => {
+    if (err) {
+        console.error('Erro ao conectar ao banco de dados SQLite:', err.message);
+    } else {
+        console.log('Conectado ao banco de dados SQLite em:', dbPath);
+        initializeDatabase();
+    }
+});
+
+// Inicialização das tabelas
+function initializeDatabase() {
+    db.serialize(() => {
+        // Tabela de jogadores
+        db.run(`
+            CREATE TABLE IF NOT EXISTS jogadores (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                whatsapp TEXT,
+                instagram TEXT,
+                email TEXT,
+                criado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+
+        // Tabela de pontuações
+        db.run(`
+            CREATE TABLE IF NOT EXISTS pontuacoes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                jogador_id INTEGER NOT NULL,
+                jogo_id TEXT NOT NULL,
+                score INTEGER NOT NULL,
+                tempo_segundos INTEGER NOT NULL,
+                nivel_completo INTEGER,
+                criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (jogador_id) REFERENCES jogadores (id)
+            )
+        `);
+
+        // Tabela de configurações (para salvar as imagens do sidebar em base64)
+        db.run(`
+            CREATE TABLE IF NOT EXISTS configuracoes (
+                chave TEXT PRIMARY KEY,
+                valor TEXT NOT NULL
+            )
+        `);
+        console.log('Tabelas do banco de dados inicializadas ou já existentes.');
+    });
+}
+
+// Rotas da API
+
+// 1. Validação de PIN de acesso ao portal
+app.post('/api/login', (req, res) => {
+    const { pin } = req.body;
+    if (!pin) {
+        return res.status(400).json({ success: false, message: 'PIN é obrigatório.' });
+    }
+    
+    if (pin.trim() === EVENT_PASSCODE.trim()) {
+        return res.json({ success: true, message: 'Acesso concedido.' });
+    } else {
+        return res.status(401).json({ success: false, message: 'PIN de evento inválido.' });
+    }
+});
+
+// 2. Registro ou login do jogador (antes do jogo começar)
+app.post('/api/jogadores', (req, res) => {
+    const { nome, whatsapp, instagram, email } = req.body;
+    if (!nome) {
+        return res.status(400).json({ success: false, message: 'O nome do jogador é obrigatório.' });
+    }
+
+    const query = `
+        INSERT INTO jogadores (nome, whatsapp, instagram, email)
+        VALUES (?, ?, ?, ?)
+    `;
+
+    db.run(query, [nome, whatsapp, instagram, email], function(err) {
+        if (err) {
+            console.error('Erro ao registrar jogador:', err.message);
+            return res.status(500).json({ success: false, message: 'Erro interno no banco de dados.' });
+        }
+        res.status(201).json({
+            success: true,
+            jogador: {
+                id: this.lastID,
+                nome,
+                whatsapp,
+                instagram,
+                email
+            }
+        });
+    });
+});
+
+// 3. Registro de pontuação
+app.post('/api/score', (req, res) => {
+    const { jogador_id, jogo_id, score, tempo_segundos, nivel_completo } = req.body;
+    
+    if (!jogador_id || !jogo_id || score === undefined || tempo_segundos === undefined) {
+        return res.status(400).json({ success: false, message: 'Dados insuficientes para registrar pontuação.' });
+    }
+
+    const query = `
+        INSERT INTO pontuacoes (jogador_id, jogo_id, score, tempo_segundos, nivel_completo)
+        VALUES (?, ?, ?, ?, ?)
+    `;
+
+    db.run(query, [jogador_id, jogo_id, score, tempo_segundos, nivel_completo || null], function(err) {
+        if (err) {
+            console.error('Erro ao salvar pontuação:', err.message);
+            return res.status(500).json({ success: false, message: 'Erro interno ao salvar pontuação.' });
+        }
+        res.status(201).json({ success: true, scoreId: this.lastID });
+    });
+});
+
+// 4. Buscar Leaderboard (Top 10) de um jogo
+app.get('/api/leaderboard', (req, res) => {
+    const { jogo_id } = req.query;
+    if (!jogo_id) {
+        return res.status(400).json({ success: false, message: 'O ID do jogo é necessário.' });
+    }
+
+    // Regras de classificação:
+    // Para 'regulariza_avanca', queremos maior score e menor tempo (tempo_segundos ASC)
+    // Para 'entrega_titulos', queremos maior score (quantidade entregue) e menor tempo (ou maior sobrevivência)
+    let query = `
+        SELECT p.score, p.tempo_segundos, p.nivel_completo, p.criado_em, j.nome, j.instagram
+        FROM pontuacoes p
+        JOIN jogadores j ON p.jogador_id = j.id
+        WHERE p.jogo_id = ?
+        ORDER BY p.score DESC, p.tempo_segundos ASC
+        LIMIT 10
+    `;
+
+    db.all(query, [jogo_id], (err, rows) => {
+        if (err) {
+            console.error('Erro ao buscar classificação:', err.message);
+            return res.status(500).json({ success: false, message: 'Erro ao carregar classificação.' });
+        }
+        res.json({ success: true, leaderboard: rows });
+    });
+});
+
+// 5. Obter configurações do sistema (ex: imagens do sidebar em base64)
+app.get('/api/config', (req, res) => {
+    db.all(`SELECT chave, valor FROM configuracoes`, [], (err, rows) => {
+        if (err) {
+            console.error('Erro ao obter configurações:', err.message);
+            return res.status(500).json({ success: false, message: 'Erro ao carregar configurações.' });
+        }
+        const config = {};
+        rows.forEach(row => {
+            config[row.chave] = row.valor;
+        });
+        res.json({ success: true, config });
+    });
+});
+
+// 6. Atualizar configurações do sistema
+app.post('/api/config', (req, res) => {
+    const { configs } = req.body;
+    if (!configs || typeof configs !== 'object') {
+        return res.status(400).json({ success: false, message: 'Configurações inválidas.' });
+    }
+
+    db.serialize(() => {
+        let errorOccurred = false;
+        const stmt = db.prepare(`
+            INSERT INTO configuracoes (chave, valor)
+            VALUES (?, ?)
+            ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor
+        `);
+
+        for (const [chave, valor] of Object.entries(configs)) {
+            stmt.run(chave, valor, (err) => {
+                if (err) {
+                    console.error(`Erro ao salvar configuração ${chave}:`, err.message);
+                    errorOccurred = true;
+                }
+            });
+        }
+
+        stmt.finalize((err) => {
+            if (err || errorOccurred) {
+                return res.status(500).json({ success: false, message: 'Erro ao salvar algumas configurações.' });
+            }
+            res.json({ success: true, message: 'Configurações salvas com sucesso.' });
+        });
+    });
+});
+
+// Rota coringa para servir a página principal se for digitado um caminho não existente
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// Iniciar servidor
+app.listen(PORT, () => {
+    console.log(`Servidor rodando na porta ${PORT}`);
+    console.log(`PIN do evento configurado como: ${EVENT_PASSCODE}`);
+});

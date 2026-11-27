@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrega de Títulos - Jogo de Plataforma</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0f1016 0%, #1a1c29 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            color: white;
+            height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .sidebar {
+            width: 20%;
+            background: linear-gradient(180deg, #10121a 0%, #06070a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            border-left: 2px solid rgba(255, 140, 0, 0.2);
+            border-right: 2px solid rgba(255, 140, 0, 0.2);
+        }
+
+        .sidebar-content {
+            z-index: 2;
+            text-align: center;
+            color: white;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-area {
+            width: 60%;
+            flex: 2;
+            background: rgba(8, 9, 12, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-image {
+            width: 100%;
+            max-width: 180px;
+            height: auto;
+            border: 4px solid #ff8c00;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            background-color: white;
+            transition: transform 0.3s;
+        }
+
+        .qr-image:hover {
+            transform: scale(1.05);
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 1000px;
+            height: 700px;
+            background: #08090c;
+            border: 4px solid #ff8c00;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(255, 140, 0, 0.4);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #1a2a6c, #b21f1f, #fdbb2d);
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px 25px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 140, 0, 0.3);
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hud-value {
+            color: #ff8c00;
+        }
+
+        .hud-lives {
+            color: #ff5252;
+            letter-spacing: 3px;
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            color: #8fa894;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .saving-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 140, 0, 0.2);
+            border-top: 5px solid #ff8c00;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Sidebar Esquerda -->
+        <div class="sidebar">
+            <div class="sidebar-content">
+                <img id="imgSidebarLeft" src="../regulariza-avanca/qrcode1.jpeg" alt="QR Code 1" class="qr-image" onerror="this.style.display='none'">
+                <p style="margin-top: 15px; font-size: 0.9rem; font-weight: bold; color: #ff8c00;">Escaneie para mais informações</p>
+            </div>
+        </div>
+
+        <!-- Área do Jogo -->
+        <div class="game-area">
+            <div id="gameContainer">
+                <canvas id="gameCanvas" width="1000" height="700"></canvas>
+
+                <div id="ui">
+                    <div class="hud-item">👤 Jogador: <span id="playerName" class="hud-value">-</span></div>
+                    <div class="hud-item">📄 Entregues: <span id="score" class="hud-value">0</span></div>
+                    <div class="hud-item">❤️ Vidas: <span id="lives" class="hud-lives">❤️❤️❤️</span></div>
+                    <div class="hud-item">⏰ Tempo: <span id="timer" class="hud-value">1:00</span></div>
+                </div>
+
+                <div class="instructions">
+                    <div>🎮 ← → Andar | ↑ Pular | Espaço Arremessar Título</div>
+                    <div>🕹️ Suporte a Controle: Direcional para andar, botão inferior pula, botão esquerdo arremessa.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Direita -->
+        <div class="sidebar">
+            <div class="sidebar-content">
+                <img id="imgSidebarRight" src="../regulariza-avanca/regina_ps.jpeg" alt="Regina" class="qr-image" onerror="this.style.display='none'">
+                <p style="margin-top: 15px; font-size: 0.9rem; font-weight: bold; color: #ff8c00;">Regularização Fundiária</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay de salvamento final -->
+    <div class="saving-overlay" id="savingOverlay">
+        <div class="spinner"></div>
+        <h3 style="color: #ff8c00;">Registrando pontuação...</h3>
+        <p style="color: #8fa894;">Aguarde enquanto salvamos seus resultados.</p>
+    </div>
+
+    <!-- Script de suporte ao controle -->
+    <script src="../../shared/gamepad.js"></script>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        // Dados do jogador passados pelo portal
+        let player_id = null;
+        let player_name = "Jogador";
+        let score = 0;
+        let lives = 3;
+        let timeLeft = 60; // 60 segundos por partida
+        let gameRunning = false;
+        let gameStartTime = null;
+
+        // Configurações do jogo
+        const GRAVITY = 0.5;
+        const PLAYER_SPEED = 5.5;
+        const JUMP_FORCE = -12.5;
+
+        // Sprites
+        const spriteImages = {};
+        const spriteData = {};
+        let spritesLoaded = false;
+
+        // Entidades
+        let player = {
+            x: 500,
+            y: 600,
+            width: 50,
+            height: 50,
+            vx: 0,
+            vy: 0,
+            onGround: false,
+            facingRight: true,
+            currentAnimation: 'walk',
+            animationFrame: 0,
+            animationTimer: 0,
+            isAttacking: false,
+            attackTimer: 0
+        };
+
+        let platforms = [];
+        let projectiles = [];
+        let npcs = [];
+        let particles = [];
+
+        // Definição das plataformas fixas (Donkey Kong style)
+        function initPlatforms() {
+            platforms = [
+                // Chão
+                { x: 0, y: 650, width: 1000, height: 50, type: 'ground' },
+
+                // Nível 1 (Duas plataformas laterais)
+                { x: 50, y: 510, width: 350, height: 20, type: 'platform' },
+                { x: 600, y: 510, width: 350, height: 20, type: 'platform' },
+
+                // Nível 2 (Plataforma central)
+                { x: 250, y: 370, width: 500, height: 20, type: 'platform' },
+
+                // Nível 3 (Duas plataformas laterais superiores)
+                { x: 50, y: 230, width: 320, height: 20, type: 'platform' },
+                { x: 630, y: 230, width: 320, height: 20, type: 'platform' }
+            ];
+        }
+
+        // Carregar Sprites
+        async function loadSprites() {
+            const imagePromises = [];
+            const spriteNames = ['caminhada', 'pulo', 'ataque', 'projetil', 'moradores', 'background', 'tileset', 'props'];
+
+            spriteNames.forEach(name => {
+                spriteImages[name] = new Image();
+                imagePromises.push(new Promise((resolve) => {
+                    spriteImages[name].onload = () => resolve();
+                    spriteImages[name].onerror = () => {
+                        console.warn(`Não foi possível carregar o sprite: ${name}. Usando fallback.`);
+                        resolve();
+                    };
+                    spriteImages[name].src = `sprites/${name}.png`;
+                }));
+            });
+
+            await Promise.all(imagePromises);
+
+            // Verificar se as imagens cruciais carregaram
+            if (spriteImages.caminhada.complete && spriteImages.caminhada.naturalWidth > 0) {
+                spritesLoaded = true;
+                
+                // Configurar dados de animação
+                const createSpriteFrames = (count, frameWidth = 64, frameHeight = 64) => {
+                    const frames = [];
+                    for(let i=0; i<count; i++) {
+                        frames.push({ x: i * frameWidth, y: 0, w: frameWidth, h: frameHeight });
+                    }
+                    return frames;
+                };
+
+                spriteData.caminhada = createSpriteFrames(4);
+                spriteData.pulo = createSpriteFrames(4);
+                spriteData.ataque = createSpriteFrames(6);
+                spriteData.projetil = createSpriteFrames(4, 16, 16);
+                spriteData.moradores = createSpriteFrames(6, 48, 48);
+
+                spriteImages.walk = spriteImages.caminhada;
+                spriteImages.jump = spriteImages.pulo;
+                spriteImages.attack = spriteImages.ataque;
+                spriteData.walk = spriteData.caminhada;
+                spriteData.jump = spriteData.pulo;
+                spriteData.attack = spriteData.ataque;
+            }
+        }
+
+        // Teclado
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+                e.preventDefault();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // Spawn de Moradores (NPCs)
+        let npcSpawnTimer = 0;
+        function updateNPCSpawning() {
+            npcSpawnTimer++;
+            // Spawnar a cada 3 a 4 segundos se houver menos de 4 NPCs na tela
+            if (npcSpawnTimer > 200 && npcs.length < 4) {
+                npcSpawnTimer = 0;
+                spawnNPC();
+            }
+        }
+
+        const npcEmojis = ['👨‍🌾', '👩‍🌾', '👵', '👴', '🧒', '👧'];
+        const npcNames = ['Seu Francisco', 'Dona Maria', 'Vovó Antônia', 'Seu Zé', 'Tião', 'Raimunda'];
+
+        function spawnNPC() {
+            // Escolher uma plataforma aleatória (exceto o chão para incentivar escalada)
+            const availablePlatforms = platforms.slice(1);
+            const plat = availablePlatforms[Math.floor(Math.random() * availablePlatforms.length)];
+
+            // Escolher lado de spawn (esquerda ou direita)
+            const fromLeft = Math.random() < 0.5;
+            const size = 40;
+            const x = fromLeft ? plat.x + 10 : plat.x + plat.width - size - 10;
+            
+            const npc = {
+                x: x,
+                y: plat.y - size,
+                width: size,
+                height: size,
+                vx: fromLeft ? 1.2 : -1.2,
+                platform: plat,
+                spriteIndex: Math.floor(Math.random() * 6),
+                emoji: npcEmojis[Math.floor(Math.random() * npcEmojis.length)],
+                name: npcNames[Math.floor(Math.random() * npcNames.length)],
+                patience: 10, // 10 segundos de paciência
+                maxPatience: 10,
+                delivered: false,
+                leaving: false,
+                leaveTimer: 0
+            };
+
+            npcs.push(npc);
+        }
+
+        // Arremesso de papel
+        let lastShootTime = 0;
+        function throwPaper() {
+            if (Date.now() - lastShootTime < 450) return; // Cooldown
+            lastShootTime = Date.now();
+
+            player.isAttacking = true;
+            player.currentAnimation = 'attack';
+            player.animationFrame = 0;
+            player.animationTimer = 0;
+
+            const projX = player.facingRight ? player.x + player.width : player.x - 16;
+            const projY = player.y + player.height / 3;
+
+            // Velocidade horizontal e vertical para arremesso parabólico
+            const pvx = player.facingRight ? 9 : -9;
+            const pvy = -4.5; // Lança ligeiramente para cima
+
+            projectiles.push({
+                x: projX,
+                y: projY,
+                width: 18,
+                height: 18,
+                vx: pvx,
+                vy: pvy,
+                gravity: 0.22,
+                animationFrame: 0,
+                animationTimer: 0
+            });
+        }
+
+        // Criar Partículas (Feedback de acerto)
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 12; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6 - 3,
+                    radius: Math.random() * 4 + 2,
+                    color: color,
+                    alpha: 1,
+                    decay: Math.random() * 0.03 + 0.015
+                });
+            }
+        }
+
+        // Loop de Atualização de Física e Lógica
+        function update() {
+            if (!gameRunning) return;
+
+            // 1. Movimentação do Jogador
+            if (keys['ArrowLeft'] || keys['KeyA']) {
+                player.vx = -PLAYER_SPEED;
+                player.facingRight = false;
+                if (player.onGround && !player.isAttacking) {
+                    player.currentAnimation = 'walk';
+                }
+            } else if (keys['ArrowRight'] || keys['KeyD']) {
+                player.vx = PLAYER_SPEED;
+                player.facingRight = true;
+                if (player.onGround && !player.isAttacking) {
+                    player.currentAnimation = 'walk';
+                }
+            } else {
+                player.vx = 0;
+                if (player.onGround && !player.isAttacking) {
+                    player.currentAnimation = 'walk'; // Fallback idle usa frame 0 do walk
+                    player.animationFrame = 0;
+                }
+            }
+
+            // Pulo
+            if ((keys['ArrowUp'] || keys['KeyW']) && player.onGround) {
+                player.vy = JUMP_FORCE;
+                player.onGround = false;
+                if (!player.isAttacking) {
+                    player.currentAnimation = 'jump';
+                    player.animationFrame = 0;
+                }
+            }
+
+            // Arremesso
+            if (keys['Space']) {
+                throwPaper();
+            }
+
+            // Gravidade e velocidade
+            player.vy += GRAVITY;
+            player.x += player.vx;
+            player.y += player.vy;
+
+            // Limites da tela horizontal
+            if (player.x < 0) player.x = 0;
+            if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+
+            // Limites verticais
+            if (player.y > canvas.height) {
+                // Se cair, perde vida e respawna
+                lives--;
+                document.getElementById('lives').textContent = '❤️'.repeat(Math.max(0, lives));
+                player.x = 500;
+                player.y = 100;
+                player.vy = 0;
+                if (lives <= 0) {
+                    endGame();
+                }
+            }
+
+            // 2. Detecção de Colisão: Jogador com Plataformas (Apenas de cima para baixo)
+            player.onGround = false;
+            for (let plat of platforms) {
+                if (player.x + player.width - 12 > plat.x &&
+                    player.x + 12 < plat.x + plat.width &&
+                    player.y + player.height >= plat.y &&
+                    player.y + player.height - player.vy <= plat.y + 6) {
+                    
+                    if (player.vy > 0) {
+                        player.y = plat.y - player.height;
+                        player.vy = 0;
+                        player.onGround = true;
+                    }
+                }
+            }
+
+            // 3. Atualizar Animação do Jogador
+            player.animationTimer++;
+            if (player.isAttacking) {
+                if (player.animationTimer >= 4) {
+                    player.animationTimer = 0;
+                    player.animationFrame++;
+                    if (player.animationFrame >= 6) {
+                        player.isAttacking = false;
+                        player.currentAnimation = player.onGround ? 'walk' : 'jump';
+                        player.animationFrame = 0;
+                    }
+                }
+            } else if (!player.onGround) {
+                player.currentAnimation = 'jump';
+                if (player.animationTimer >= 8) {
+                    player.animationTimer = 0;
+                    player.animationFrame = (player.animationFrame + 1) % 4;
+                }
+            } else if (player.vx !== 0) {
+                player.currentAnimation = 'walk';
+                if (player.animationTimer >= 6) {
+                    player.animationTimer = 0;
+                    player.animationFrame = (player.animationFrame + 1) % 4;
+                }
+            }
+
+            // 4. Projéteis (Títulos arremessados)
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const proj = projectiles[i];
+                proj.vy += proj.gravity;
+                proj.x += proj.vx;
+                proj.y += proj.vy;
+
+                // Animar papel girando
+                proj.animationTimer++;
+                if (proj.animationTimer >= 5) {
+                    proj.animationTimer = 0;
+                    proj.animationFrame = (proj.animationFrame + 1) % 4;
+                }
+
+                // Destruir projétil fora da tela ou no chão
+                if (proj.x < -20 || proj.x > canvas.width + 20 || proj.y > canvas.height - 30) {
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+
+                // Colisão com Moradores (NPCs)
+                let hitNpc = false;
+                for (let npc of npcs) {
+                    if (!npc.delivered && !npc.leaving &&
+                        proj.x < npc.x + npc.width &&
+                        proj.x + proj.width > npc.x &&
+                        proj.y < npc.y + npc.height &&
+                        proj.y + proj.height > npc.y) {
+                        
+                        // HIT!
+                        npc.delivered = true;
+                        npc.leaving = true;
+                        npc.vx = npc.vx * 2.5; // Corre mais rápido para fora celebrando
+                        score += 50;
+                        document.getElementById('score').textContent = score;
+                        
+                        // Partículas festivas
+                        createParticles(npc.x + npc.width/2, npc.y + npc.height/2, '#ffd700');
+                        createParticles(npc.x + npc.width/2, npc.y + npc.height/2, '#00ffcc');
+                        
+                        hitNpc = true;
+                        break;
+                    }
+                }
+
+                if (hitNpc) {
+                    projectiles.splice(i, 1);
+                }
+            }
+
+            // 5. Moradores (NPCs)
+            for (let i = npcs.length - 1; i >= 0; i--) {
+                const npc = npcs[i];
+
+                if (!npc.leaving) {
+                    // Diminuir paciência
+                    npc.patience -= 0.016; // Aprox. 60 FPS
+                    if (npc.patience <= 0) {
+                        // Perdeu a paciência, sai da cena com raiva
+                        npc.leaving = true;
+                        npc.vx = (npc.x + npc.width/2 < canvas.width/2) ? -2.5 : 2.5; // corre pra borda mais próxima
+                        lives--;
+                        document.getElementById('lives').textContent = '❤️'.repeat(Math.max(0, lives));
+                        createParticles(npc.x + npc.width/2, npc.y + npc.height/2, '#ff5252');
+                        
+                        if (lives <= 0) {
+                            endGame();
+                        }
+                    }
+
+                    // Caminhar na plataforma
+                    npc.x += npc.vx;
+                    
+                    // Inverter direção se chegar à borda da plataforma
+                    if (npc.x < npc.platform.x + 5 || npc.x + npc.width > npc.platform.x + npc.platform.width - 5) {
+                        npc.vx = -npc.vx;
+                    }
+                } else {
+                    // NPC saindo da cena
+                    npc.x += npc.vx;
+                    
+                    // Remover quando sair totalmente da tela
+                    if (npc.x < -50 || npc.x > canvas.width + 50) {
+                        npcs.splice(i, 1);
+                    }
+                }
+            }
+
+            // 6. Atualizar Partículas
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Spawn de moradores
+            updateNPCSpawning();
+        }
+
+        // Loop de Renderização
+        function draw() {
+            // Limpar tela
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Desenhar Céu / Fundo Gradiente Estilizado do Sertão
+            drawSceneBackground();
+
+            // Desenhar Plataformas
+            for (let plat of platforms) {
+                drawPlatformAsset(plat);
+                continue;
+                const isGround = plat.type === 'ground';
+                
+                // Base
+                ctx.fillStyle = isGround ? '#8B4513' : '#a0522d';
+                ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+
+                // Superfície (grama seca / barro)
+                ctx.fillStyle = isGround ? '#5c2d16' : '#8B4513';
+                ctx.fillRect(plat.x, plat.y, plat.width, 5);
+
+                // Detalhes de madeira/rachadura para as plataformas
+                if (!isGround) {
+                    ctx.strokeStyle = '#654321';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(plat.x + 40, plat.y);
+                    ctx.lineTo(plat.x + 40, plat.y + plat.height);
+                    ctx.moveTo(plat.x + plat.width - 40, plat.y);
+                    ctx.lineTo(plat.x + plat.width - 40, plat.y + plat.height);
+                    ctx.stroke();
+                }
+            }
+
+            // Desenhar Moradores (NPCs)
+            for (let npc of npcs) {
+                ctx.save();
+                
+                // 1. Desenhar sombra suave na plataforma
+                const shadowScale = 1 + Math.sin(Date.now() / 180 + npc.x) * 0.12;
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                ctx.beginPath();
+                ctx.ellipse(npc.x + npc.width / 2, npc.platform.y, 14 * shadowScale, 3.5 * shadowScale, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 2. Animação de flutuar e respirar sutil
+                const floatY = Math.sin(Date.now() / 180 + npc.x) * 3;
+                const animX = npc.x;
+                const animY = npc.y + floatY;
+
+                // Emoji do morador com sombra e animação
+                const npcDrawn = drawNpcAsset(npc, animX, animY);
+                if (!npcDrawn) {
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+                    ctx.shadowBlur = 4;
+                    ctx.font = '34px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(npc.emoji, animX + npc.width / 2, animY + npc.height / 2);
+                }
+                ctx.restore();
+
+                // 3. Etiqueta de Nome do Morador
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                ctx.font = '9px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(npc.name, npc.x + npc.width / 2, npc.y + npc.height + 6);
+
+                // 4. Balão de fala ou indicador se precisar de título
+                if (!npc.leaving) {
+                    const bubbleText = '📄 Título!';
+                    ctx.font = 'bold 12px Arial';
+                    const textWidth = ctx.measureText(bubbleText).width;
+                    const bubbleWidth = textWidth + 18; // Padding horizontal
+                    const bubbleHeight = 24;
+
+                    // Centraliza o balão em relação ao NPC
+                    let bubbleX = npc.x + npc.width / 2 - bubbleWidth / 2;
+                    let bubbleY = npc.y - 40 + floatY;
+
+                    // Clampa o balão para nunca sair da tela lateral
+                    const screenMargin = 10;
+                    bubbleX = Math.max(screenMargin, Math.min(canvas.width - bubbleWidth - screenMargin, bubbleX));
+
+                    // Desenha o balão de fala e sua seta apontando ao NPC
+                    const pointerX = npc.x + npc.width / 2;
+                    drawSpeechBubble(ctx, bubbleX, bubbleY, bubbleWidth, bubbleHeight, 6, pointerX);
+
+                    // Desenhar Texto do balão
+                    ctx.fillStyle = '#0f1016';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(bubbleText, bubbleX + bubbleWidth / 2, bubbleY + bubbleHeight / 2);
+
+                    // Barra de Paciência
+                    const barW = 40;
+                    const barH = 5;
+                    const barX = npc.x;
+                    const barY = npc.y - 8 + floatY;
+                    const ratio = npc.patience / npc.maxPatience;
+
+                    // Fundo da barra
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                    ctx.fillRect(barX, barY, barW, barH);
+
+                    // Paciência restante
+                    ctx.fillStyle = ratio > 0.4 ? '#4caf50' : '#ff5252';
+                    ctx.fillRect(barX, barY, barW * ratio, barH);
+                } else if (npc.delivered) {
+                    // Se foi entregue, mostra "Obrigado! 🎉"
+                    ctx.fillStyle = '#ffd700';
+                    ctx.font = 'bold 13px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🎉 Obrigado!', npc.x + npc.width / 2, npc.y - 15 + floatY);
+                } else {
+                    // Sem paciência
+                    ctx.fillStyle = '#ff5252';
+                    ctx.font = 'bold 13px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('😢 Tchau!', npc.x + npc.width / 2, npc.y - 15 + floatY);
+                }
+            }
+
+            // Desenhar Projéteis (Papéis voando)
+            for (let proj of projectiles) {
+                let spriteDrawn = false;
+                if (spritesLoaded && spriteImages.projetil && spriteData.projetil) {
+                    const frame = spriteData.projetil[proj.animationFrame];
+                    if (frame) {
+                        ctx.drawImage(
+                            spriteImages.projetil,
+                            frame.x, frame.y, frame.w, frame.h,
+                            proj.x, proj.y, proj.width, proj.height
+                        );
+                        spriteDrawn = true;
+                    }
+                }
+                
+                if (!spriteDrawn) {
+                    // Desenhar folha de papel branca simples se não carregou
+                    ctx.fillStyle = '#fff';
+                    ctx.strokeStyle = '#ccc';
+                    ctx.lineWidth = 1;
+                    ctx.fillRect(proj.x, proj.y, proj.width, proj.height);
+                    ctx.strokeRect(proj.x, proj.y, proj.width, proj.height);
+                }
+            }
+
+            // Desenhar Partículas
+            for (let p of particles) {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Desenhar Player (Regina)
+            ctx.save();
+            // Espelhar sprite se estiver olhando para a esquerda
+            if (!player.facingRight) {
+                ctx.translate(player.x + player.width/2, player.y + player.height/2);
+                ctx.scale(-1, 1);
+                ctx.translate(-(player.x + player.width/2), -(player.y + player.height/2));
+            }
+
+            let playerDrawn = false;
+            if (spritesLoaded && spriteImages[player.currentAnimation] && spriteData[player.currentAnimation]) {
+                const anim = spriteData[player.currentAnimation];
+                const frame = anim[player.animationFrame % anim.length];
+                if (frame) {
+                    ctx.drawImage(
+                        spriteImages[player.currentAnimation],
+                        frame.x, frame.y, frame.w, frame.h,
+                        player.x, player.y, player.width, player.height
+                    );
+                    playerDrawn = true;
+                }
+            }
+
+            if (!playerDrawn) {
+                // Fallback em caso de falha no carregamento de sprites
+                ctx.fillStyle = '#32cd32';
+                ctx.fillRect(player.x, player.y, player.width, player.height);
+                // Chapéu
+                ctx.fillStyle = '#d7a15c';
+                ctx.fillRect(player.x + 5, player.y - 8, player.width - 10, 8);
+                // Detalhe cinto
+                ctx.fillStyle = '#000';
+                ctx.fillRect(player.x, player.y + player.height/2, player.width, 5);
+            }
+            ctx.restore();
+        }
+
+        function drawSceneBackground() {
+            if (spritesLoaded && spriteImages.background && spriteImages.background.naturalWidth > 0) {
+                ctx.drawImage(spriteImages.background, 0, 0, canvas.width, canvas.height);
+
+                if (spriteImages.props && spriteImages.props.naturalWidth > 0) {
+                    ctx.drawImage(spriteImages.props, 0, 0, 32, 32, 86, 580, 48, 48);
+                    ctx.drawImage(spriteImages.props, 32, 0, 32, 32, 875, 582, 44, 44);
+                    ctx.drawImage(spriteImages.props, 64, 0, 32, 32, 465, 590, 40, 40);
+                    ctx.drawImage(spriteImages.props, 96, 0, 32, 32, 420, 610, 36, 36);
+                    ctx.drawImage(spriteImages.props, 128, 0, 64, 32, 538, 608, 76, 38);
+                }
+                return;
+            }
+
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGrad.addColorStop(0, '#101730');
+            skyGrad.addColorStop(0.4, '#b21f1f');
+            skyGrad.addColorStop(0.75, '#e65c00');
+            skyGrad.addColorStop(1, '#ffc500');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawCactus(100, 610, 25, 40);
+            drawCactus(900, 610, 20, 35);
+            drawCactus(480, 620, 20, 30);
+        }
+
+        function drawPlatformAsset(plat) {
+            if (spritesLoaded && spriteImages.tileset && spriteImages.tileset.naturalWidth > 0) {
+                const tileW = 16;
+                const tileH = 32;
+                const drawH = plat.type === 'ground' ? 50 : 28;
+                for (let x = plat.x; x < plat.x + plat.width; x += tileW) {
+                    const w = Math.min(tileW, plat.x + plat.width - x);
+                    ctx.drawImage(spriteImages.tileset, 16, 0, w, tileH, x, plat.y, w, drawH);
+                }
+                ctx.drawImage(spriteImages.tileset, 0, 0, tileW, tileH, plat.x, plat.y, tileW, drawH);
+                ctx.drawImage(spriteImages.tileset, 112, 0, tileW, tileH, plat.x + plat.width - tileW, plat.y, tileW, drawH);
+                return;
+            }
+
+            ctx.fillStyle = plat.type === 'ground' ? '#8B4513' : '#a0522d';
+            ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+            ctx.fillStyle = plat.type === 'ground' ? '#5c2d16' : '#8B4513';
+            ctx.fillRect(plat.x, plat.y, plat.width, 5);
+        }
+
+        function drawNpcAsset(npc, x, y) {
+            if (!spritesLoaded || !spriteImages.moradores || !spriteData.moradores) return false;
+            const frame = spriteData.moradores[npc.spriteIndex % spriteData.moradores.length];
+            if (!frame) return false;
+
+            const drawW = 48;
+            const drawH = 48;
+            const drawX = x + npc.width / 2 - drawW / 2;
+            const drawY = y + npc.height - drawH;
+            if (npc.vx > 0) {
+                ctx.translate(drawX + drawW / 2, drawY + drawH / 2);
+                ctx.scale(-1, 1);
+                ctx.translate(-(drawX + drawW / 2), -(drawY + drawH / 2));
+            }
+            ctx.drawImage(spriteImages.moradores, frame.x, frame.y, frame.w, frame.h, drawX, drawY, drawW, drawH);
+            return true;
+        }
+
+        // Auxiliar para desenhar cactos no fundo
+        function drawCactus(x, y, w, h) {
+            ctx.fillStyle = '#22522c';
+            ctx.fillRect(x + w/2 - 4, y - h, 8, h);
+            ctx.fillRect(x, y - h * 0.6, w, 6);
+            ctx.fillRect(x, y - h * 0.8, 6, h * 0.3);
+            ctx.fillRect(x + w - 6, y - h * 0.7, 6, h * 0.25);
+        }
+
+        // Desenha balão de fala com borda e seta apontando para o personagem
+        function drawSpeechBubble(ctx, x, y, w, h, radius, pointerX) {
+            ctx.save();
+            ctx.fillStyle = 'white';
+            ctx.strokeStyle = '#ff8c00';
+            ctx.lineWidth = 2;
+            
+            // Desenhar balão arredondado
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, radius);
+            ctx.fill();
+            ctx.stroke();
+
+            // Desenhar triângulo (seta)
+            ctx.beginPath();
+            ctx.moveTo(pointerX - 6, y + h);
+            ctx.lineTo(pointerX + 6, y + h);
+            ctx.lineTo(pointerX, y + h + 6);
+            ctx.closePath();
+            ctx.fillStyle = 'white';
+            ctx.fill();
+
+            // Stroke das laterais do triângulo para emendar com a borda do balão
+            ctx.beginPath();
+            ctx.moveTo(pointerX - 6, y + h);
+            ctx.lineTo(pointerX, y + h + 6);
+            ctx.lineTo(pointerX + 6, y + h);
+            ctx.strokeStyle = '#ff8c00';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Loop de Jogo Geral (requestAnimationFrame)
+        function gameLoop() {
+            if (!gameRunning) return;
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Temporizador da Partida
+        let gameTimerInterval = null;
+        function startTimer() {
+            gameTimerInterval = setInterval(() => {
+                if (!gameRunning) return;
+                timeLeft--;
+                
+                // Atualizar HUD
+                const min = Math.floor(timeLeft / 60);
+                const sec = timeLeft % 60;
+                document.getElementById('timer').textContent = `${min}:${sec < 10 ? '0' : ''}${sec}`;
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        // Finalizar Partida
+        async function endGame() {
+            gameRunning = false;
+            clearInterval(gameTimerInterval);
+            
+            // Mostrar tela de carregamento de salvamento
+            document.getElementById('savingOverlay').style.display = 'flex';
+
+            const totalTime = 60 - timeLeft;
+
+            try {
+                // Salvar dados no banco via API
+                const response = await fetch('/api/score', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        jogador_id: parseInt(player_id),
+                        jogo_id: 'entrega_titulos',
+                        score: score,
+                        tempo_segundos: totalTime,
+                        nivel_completo: 1
+                    })
+                });
+
+                if (response.ok) {
+                    console.log('Pontuação enviada com sucesso!');
+                }
+            } catch (error) {
+                console.error('Falha ao enviar pontuação ao backend:', error);
+            }
+
+            // Redireciona ao portal
+            setTimeout(() => {
+                window.location.href = `/index.html?game_over=1&game_id=entrega_titulos&score=${score}&time=${totalTime}&player_name=${encodeURIComponent(player_name)}&player_id=${player_id}`;
+            }, 1000);
+        }
+
+        // Inicialização Principal
+        window.addEventListener('load', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            player_id = urlParams.get('player_id');
+            player_name = urlParams.get('player_name') || 'Jogador';
+
+            if (!player_id) {
+                // Forçar registro via portal
+                window.location.href = '/index.html';
+                return;
+            }
+
+            document.getElementById('playerName').textContent = player_name.split(' ')[0];
+
+            initPlatforms();
+            
+            // Carregar imagens do sidebar do banco de dados
+            await loadSidebarImages();
+            
+            // Aguardar carregamento de sprites antes de iniciar
+            await loadSprites();
+
+            // Iniciar fluxo
+            gameRunning = true;
+            gameStartTime = Date.now();
+            startTimer();
+            requestAnimationFrame(gameLoop);
+            
+            // Iniciar com 1 NPC na tela
+            spawnNPC();
+        });
+
+        async function loadSidebarImages() {
+            try {
+                const response = await fetch('/api/config');
+                const data = await response.json();
+                if (response.ok && data.success && data.config) {
+                    if (data.config.sidebar_esquerda) {
+                        const img = document.getElementById('imgSidebarLeft');
+                        if (img) {
+                            img.src = data.config.sidebar_esquerda;
+                            img.style.display = 'block';
+                        }
+                    }
+                    if (data.config.sidebar_direita) {
+                        const img = document.getElementById('imgSidebarRight');
+                        if (img) {
+                            img.src = data.config.sidebar_direita;
+                            img.style.display = 'block';
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('Erro ao carregar imagens do sidebar:', err);
+            }
+        }
+    </script>
+</body>
+
+</html>
