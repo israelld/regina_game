@@ -1,0 +1,68 @@
+.container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 4fr) minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+}
+
+.game-area, .sidebar {
+    min-width: 0;
+    min-height: 0;
+}
+
+.game-area {
+    gap: .5rem;
+    padding: .5rem;
+}
+
+.sidebar-content {
+    box-sizing: border-box;
+    width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.sidebar .qr-image {
+    box-sizing: border-box;
+    max-height: 60vh;
+    object-fit: contain;
+}
+
+.game-fit {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+}
+
+.game-fit > :first-child {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(var(--game-scale, 0));
+}
+
+.game-area .game-instructions {
+    margin-top: 0;
+}
+
+@media (max-width: 900px), (max-height: 420px) {
+    .container {
+        height: auto;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .game-area {
+        grid-area: 1 / 1 / 2 / -1;
+    }
+
+    .game-fit {
+        flex: none;
+        aspect-ratio: var(--game-ratio);
+        max-height: 80vh;
+        max-height: 80dvh;
+    }
+
+    .sidebar .qr-image {
+        max-height: 28vh;
+    }
+}

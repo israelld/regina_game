@@ -11,19 +11,10 @@
             padding: 0;
             background: linear-gradient(135deg, #0f1016 0%, #1a1c29 100%);
             font-family: 'Arial', sans-serif;
-            overflow: hidden;
             color: white;
-            height: 100vh;
-        }
-
-        .container {
-            display: flex;
-            height: 100vh;
-            width: 100vw;
         }
 
         .sidebar {
-            width: 20%;
             background: linear-gradient(180deg, #10121a 0%, #06070a 100%);
             display: flex;
             flex-direction: column;
@@ -47,8 +38,6 @@
         }
 
         .game-area {
-            width: 60%;
-            flex: 2;
             background: rgba(8, 9, 12, 0.95);
             display: flex;
             flex-direction: column;
@@ -168,6 +157,8 @@
             100% { transform: rotate(360deg); }
         }
     </style>
+    <link rel="stylesheet" href="../../shared/game-layout.css">
+    <script src="../../shared/game-layout.js" defer></script>
 </head>
 
 <body>
@@ -182,19 +173,21 @@
 
         <!-- Área do Jogo -->
         <div class="game-area">
-            <div id="gameContainer">
-                <canvas id="gameCanvas" width="1000" height="700"></canvas>
+            <div class="game-fit" style="--game-ratio: 1000 / 700">
+                <div id="gameContainer">
+                    <canvas id="gameCanvas" width="1000" height="700"></canvas>
 
-                <div id="ui">
-                    <div class="hud-item">👤 Jogador: <span id="playerName" class="hud-value">-</span></div>
-                    <div class="hud-item">📄 Entregues: <span id="score" class="hud-value">0</span></div>
-                    <div class="hud-item">❤️ Vidas: <span id="lives" class="hud-lives">❤️❤️❤️</span></div>
-                    <div class="hud-item">⏰ Tempo: <span id="timer" class="hud-value">1:00</span></div>
-                </div>
+                    <div id="ui">
+                        <div class="hud-item">👤 Jogador: <span id="playerName" class="hud-value">-</span></div>
+                        <div class="hud-item">📄 Entregues: <span id="score" class="hud-value">0</span></div>
+                        <div class="hud-item">❤️ Vidas: <span id="lives" class="hud-lives">❤️❤️❤️</span></div>
+                        <div class="hud-item">⏰ Tempo: <span id="timer" class="hud-value">1:00</span></div>
+                    </div>
 
-                <div class="instructions">
-                    <div>🎮 ← → Andar | ↑ Pular | Espaço Arremessar Título</div>
-                    <div>🕹️ Suporte a Controle: Direcional para andar, botão inferior pula, botão esquerdo arremessa.</div>
+                    <div class="instructions">
+                        <div>🎮 ← → Andar | ↑ Pular | Espaço Arremessar Título</div>
+                        <div>🕹️ Suporte a Controle: Direcional para andar, botão inferior pula, botão esquerdo arremessa.</div>
+                    </div>
                 </div>
             </div>
         </div>

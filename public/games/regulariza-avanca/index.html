@@ -15,19 +15,10 @@
         body {
             font-family: 'Arial', sans-serif;
             background: linear-gradient(135deg, #0d130e 0%, #152418 100%);
-            height: 100vh;
-            overflow: hidden;
             color: #e2f0e4;
         }
 
-        .container {
-            display: flex;
-            height: 100vh;
-            width: 100vw;
-        }
-
         .sidebar {
-            width: 20%;
             background: linear-gradient(180deg, #1b4d22 0%, #0d2611 100%);
             display: flex;
             flex-direction: column;
@@ -67,8 +58,6 @@
         }
 
         .game-area {
-            width: 60%;
-            flex: 2;
             background: rgba(13, 19, 14, 0.95);
             position: relative;
             display: flex;
@@ -310,6 +299,8 @@
             100% { transform: rotate(360deg); }
         }
     </style>
+    <link rel="stylesheet" href="../../shared/game-layout.css">
+    <script src="../../shared/game-layout.js" defer></script>
 </head>
 
 <body>
@@ -325,12 +316,14 @@
         <!-- Área do Jogo -->
         <div class="game-area">
             <!-- Canvas do Jogo -->
-            <div class="game-canvas" id="gameCanvas">
-                <div class="game-hud">
-                    <div>Fase: <span id="currentLevel" class="hud-value">1</span>/3</div>
-                    <div>Documentos: <span id="documentsCollected" class="hud-value">0</span>/3</div>
-                    <div>Jogador: <span id="playerName" class="hud-value">-</span></div>
-                    <div>Pontos: <span id="playerScore" class="hud-value">0</span></div>
+            <div class="game-fit" style="--game-ratio: 800 / 600">
+                <div class="game-canvas" id="gameCanvas">
+                    <div class="game-hud">
+                        <div>Fase: <span id="currentLevel" class="hud-value">1</span>/3</div>
+                        <div>Documentos: <span id="documentsCollected" class="hud-value">0</span>/3</div>
+                        <div>Jogador: <span id="playerName" class="hud-value">-</span></div>
+                        <div>Pontos: <span id="playerScore" class="hud-value">0</span></div>
+                    </div>
                 </div>
             </div>
 
