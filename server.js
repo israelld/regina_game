@@ -142,7 +142,22 @@ app.get('/api/leaderboard', (req, res) => {
     // Regras de classificação:
     // Para 'regulariza_avanca', queremos maior score e menor tempo (tempo_segundos ASC)
     // Para 'entrega_titulos', queremos maior score (quantidade entregue) e menor tempo (ou maior sobrevivência)
-    let query = `
+    const phaseRanking = /^quiz_regina_fase_[1-9]$/.test(jogo_id);
+    const query = phaseRanking ? `
+        WITH melhores AS (
+            SELECT p.*, ROW_NUMBER() OVER (
+                PARTITION BY p.jogador_id ORDER BY p.tempo_segundos ASC, p.id ASC
+            ) AS tentativa
+            FROM pontuacoes p
+            WHERE p.jogo_id = ? AND p.score = 5
+        )
+        SELECT p.score, p.tempo_segundos, p.nivel_completo, p.criado_em, j.nome, j.instagram
+        FROM melhores p
+        JOIN jogadores j ON p.jogador_id = j.id
+        WHERE p.tentativa = 1
+        ORDER BY p.tempo_segundos ASC, p.id ASC
+        LIMIT 10
+    ` : `
         SELECT p.score, p.tempo_segundos, p.nivel_completo, p.criado_em, j.nome, j.instagram
         FROM pontuacoes p
         JOIN jogadores j ON p.jogador_id = j.id

@@ -46,15 +46,15 @@
             <a href="/games/quiz-regina/" class="game-card quiz-card" onclick="event.preventDefault(); openRegisterModal('quiz_regina')">
                 <div class="game-card-icon" aria-hidden="true">❓</div>
                 <div class="game-card-content">
-                    <h3>Quiz REGINA</h3>
-                    <p>Teste seus conhecimentos sobre o sistema REGINA e a regularização fundiária.</p>
+                    <h3>Piauí Island · Quiz REGINA</h3>
+                    <p>Explore nove fases e teste seus conhecimentos sobre o sistema REGINA e a regularização fundiária.</p>
                     <div class="game-card-footer"><span>Jogar Agora →</span></div>
                 </div>
             </a>
         </main>
 
         <!-- Seção de Classificação (Leaderboards) -->
-        <section class="leaderboard-section">
+        <section class="leaderboard-section" id="rankings">
             <div class="leaderboard-header">
                 <div class="leaderboard-title">
                     <span>🏆</span> Ranking dos Melhores Jogadores
@@ -62,8 +62,17 @@
                 <div class="tabs">
                     <button id="tabBtnRegulariza" class="tab-btn active" onclick="switchLeaderboard('regulariza_avanca')">Regulariza & Avança</button>
                     <button id="tabBtnEntrega" class="tab-btn" onclick="switchLeaderboard('entrega_titulos')">Entrega de Títulos</button>
-                    <button id="tabBtnQuiz" class="tab-btn" onclick="switchLeaderboard('quiz_regina')">Quiz REGINA</button>
+                    <button id="tabBtnQuiz" class="tab-btn" onclick="switchLeaderboard('quiz_regina')">Piauí Island</button>
                 </div>
+            </div>
+            <div id="quizRankingFilter" class="input-group" hidden>
+                <label for="quizRankingPhase">Fase do ranking</label>
+                <select id="quizRankingPhase" class="input-field" onchange="switchLeaderboard('quiz_regina')">
+                    <option value="1">Fase 1</option><option value="2">Fase 2</option><option value="3">Fase 3</option>
+                    <option value="4">Fase 4</option><option value="5">Fase 5</option><option value="6">Fase 6</option>
+                    <option value="7">Fase 7</option><option value="8">Fase 8</option><option value="9">Fase 9</option>
+                    <option value="legacy">Ranking geral antigo</option>
+                </select>
             </div>
 
             <table class="leaderboard-table">
@@ -92,6 +101,7 @@
         <div class="modal-content">
             <button class="close-btn" onclick="closeRegisterModal()">&times;</button>
             <h3 id="modalGameTitle">Cadastro do Jogador</h3>
+            <p id="quizResume" hidden style="margin-bottom: 1rem;"><a id="quizResumeLink" href="/games/quiz-regina/">Continuar Piauí Island neste navegador</a></p>
             <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-bottom: 25px;">
                 Preencha seus dados para entrar na rodada e competir no ranking!
             </p>
@@ -188,26 +198,32 @@
 
     <script>
         let currentLeaderboardGame = 'regulariza_avanca';
+        let leaderboardRequest = 0;
         const games = {
             regulariza_avanca: { name: 'Regulariza & Avança', path: 'regulariza-avanca', tab: 'tabBtnRegulariza' },
             entrega_titulos: { name: 'Entrega de Títulos', path: 'entrega-titulos', tab: 'tabBtnEntrega' },
-            quiz_regina: { name: 'Quiz REGINA', path: 'quiz-regina', tab: 'tabBtnQuiz' }
+            quiz_regina: { name: 'Piauí Island', path: 'quiz-regina', tab: 'tabBtnQuiz' }
         };
 
         window.addEventListener('DOMContentLoaded', () => {
-            const ranking = new URLSearchParams(window.location.search).get('ranking');
+            const params = new URLSearchParams(window.location.search);
+            const ranking = params.get('ranking');
+            const phase = params.get('fase');
+            if (/^[1-9]$/.test(phase)) document.getElementById('quizRankingPhase').value = phase;
             switchLeaderboard(Object.hasOwn(games, ranking) ? ranking : currentLeaderboardGame);
             checkGameOverParams();
         });
 
         // Carregar Leaderboard
         async function loadLeaderboard(gameId) {
+            const request = ++leaderboardRequest;
             const tbody = document.getElementById('leaderboardBody');
             tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Carregando classificações...</td></tr>';
             
             try {
                 const response = await fetch(`/api/leaderboard?jogo_id=${gameId}`);
                 const data = await response.json();
+                if (request !== leaderboardRequest) return;
                 
                 if (response.ok && data.success) {
                     tbody.innerHTML = '';
@@ -241,6 +257,7 @@
                     });
                 }
             } catch (error) {
+                if (request !== leaderboardRequest) return;
                 console.error('Erro ao carregar leaderboard:', error);
                 tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--error-color);">Erro ao carregar classificações do servidor.</td></tr>';
             }
@@ -253,11 +270,25 @@
             for (const [id, game] of Object.entries(games)) {
                 document.getElementById(game.tab).classList.toggle('active', id === gameId);
             }
-            loadLeaderboard(gameId);
+            const isQuiz = gameId === 'quiz_regina';
+            document.getElementById('quizRankingFilter').hidden = !isQuiz;
+            const phase = document.getElementById('quizRankingPhase').value;
+            loadLeaderboard(isQuiz && /^[1-9]$/.test(phase) ? `quiz_regina_fase_${phase}` : gameId);
         }
 
         // Abrir Modal de Cadastro
         function openRegisterModal(gameId) {
+            const resume = document.getElementById('quizResume');
+            resume.hidden = true;
+            if (gameId === 'quiz_regina') {
+                try {
+                    const player = Number(localStorage.getItem('piaui-island-player'));
+                    if (Number.isSafeInteger(player) && player > 0) {
+                        document.getElementById('quizResumeLink').href = `/games/quiz-regina/?player_id=${player}`;
+                        resume.hidden = false;
+                    }
+                } catch { /* O armazenamento local pode estar desabilitado. */ }
+            }
             document.getElementById('selectedGameId').value = gameId;
             const title = `Cadastro: ${games[gameId].name}`;
             document.getElementById('modalGameTitle').textContent = title;

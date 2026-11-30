@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quiz REGINA | Games Regina</title>
+    <title>Piauí Island | Games Regina</title>
     <link rel="stylesheet" href="../../style.css">
     <link rel="stylesheet" href="quiz.css">
+    <script src="island.js" defer></script>
     <script src="quiz.js" defer></script>
     <script src="../../shared/gamepad.js" defer></script>
 </head>
@@ -13,9 +14,27 @@
     <main class="quiz">
         <header class="quiz-header">
             <a href="/?ranking=quiz_regina" id="portal">← Portal de jogos</a>
-            <h1>Quiz REGINA</h1>
+            <h1>Piauí Island</h1>
         </header>
-        <section class="quiz-panel" aria-labelledby="prompt">
+        <section id="island" aria-labelledby="map-title" hidden>
+            <div class="quiz-meta">
+                <h2 id="map-title" tabindex="-1">Mapa das fases</h2>
+                <p id="map-progress"></p>
+            </div>
+            <div class="island-map">
+                <canvas id="landscape" width="320" height="208" aria-hidden="true"></canvas>
+                <div id="stops" role="group" aria-label="Fases do mapa"></div>
+            </div>
+            <div class="quiz-panel map-details">
+                <p id="map-stage" aria-live="polite"></p>
+                <p class="map-rule">Acerte as cinco perguntas para liberar a próxima fase.</p>
+                <div class="quiz-actions">
+                    <button id="play-stage" class="quiz-action" type="button">Jogar fase</button>
+                    <a id="map-ranking" class="quiz-secondary" href="/?ranking=quiz_regina">Ranking da fase</a>
+                </div>
+            </div>
+        </section>
+        <section id="round" class="quiz-panel" aria-labelledby="prompt">
             <div class="quiz-meta">
                 <p id="stage"></p>
                 <p id="position"></p>
@@ -24,7 +43,11 @@
             <h2 id="prompt" tabindex="-1">Carregando perguntas…</h2>
             <div id="options" class="quiz-options"></div>
             <p id="feedback" role="status"></p>
-            <button id="next" class="quiz-action" type="button" hidden></button>
+            <div class="quiz-actions">
+                <button id="next" class="quiz-action" type="button" hidden></button>
+                <button id="back-map" class="quiz-secondary" type="button" hidden>Voltar ao mapa</button>
+                <a id="round-ranking" class="quiz-secondary" href="/?ranking=quiz_regina" hidden>Ranking da fase</a>
+            </div>
         </section>
     </main>
 </body>
