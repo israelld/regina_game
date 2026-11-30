@@ -310,6 +310,27 @@ header p {
     animation: modalSlide 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
+#settingsModal .modal-content {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+}
+
+.settings-section {
+    border-top: 1px solid var(--card-border);
+    margin-top: 1.25rem;
+    padding-top: .85rem;
+}
+
+.settings-section summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.settings-section p:not(:empty) {
+    color: var(--text-muted);
+    margin: .75rem 0;
+}
+
 .close-btn {
     position: absolute;
     top: 20px;

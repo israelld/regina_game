@@ -168,6 +168,43 @@
                     Salvar Imagens 💾
                 </button>
             </form>
+            <div id="settingsData" hidden>
+                <details class="settings-section">
+                    <summary>Limpar ranking</summary>
+                    <form id="clearRankingForm" onsubmit="clearRanking(event)">
+                        <p>Exclui pontuações e mantém os cadastros dos jogadores.</p>
+                        <div class="input-group">
+                            <label for="rankingScope">O que limpar</label>
+                            <select id="rankingScope" class="input-field" onchange="updateRankingScope()" required>
+                                <option value="">Selecione</option>
+                                <option value="player">Pontuações de um jogador</option>
+                                <option value="game">Pontuações de um jogo</option>
+                                <option value="all">Pontuações de todos os jogos</option>
+                            </select>
+                        </div>
+                        <div id="rankingPlayerField" class="input-group" hidden>
+                            <label for="rankingPlayer">Jogador</label>
+                            <select id="rankingPlayer" class="input-field" disabled></select>
+                        </div>
+                        <div id="rankingGameField" class="input-group" hidden>
+                            <label for="rankingGame">Jogo</label>
+                            <select id="rankingGame" class="input-field" disabled>
+                                <option value="regulariza_avanca">Regulariza &amp; Avança</option>
+                                <option value="entrega_titulos">Entrega de Títulos</option>
+                                <option value="quiz_regina">Piauí Island (todas as fases e ranking antigo)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-secondary">Limpar pontuações</button>
+                        <p id="rankingClearStatus" class="settings-status" role="status"></p>
+                    </form>
+                </details>
+                <details class="settings-section">
+                    <summary>Exportar cadastros</summary>
+                    <p>Planilha CSV com nome, contatos e data e hora do cadastro no horário de Brasília.</p>
+                    <button type="button" class="btn btn-primary" onclick="exportPlayers(event)">Baixar cadastros (.csv)</button>
+                    <p id="exportStatus" class="settings-status" role="status"></p>
+                </details>
+            </div>
         </div>
     </div>
 
@@ -431,6 +468,7 @@
                 form.reset();
                 form.hidden = true;
                 document.getElementById('settingsForm').hidden = false;
+                document.getElementById('settingsData').hidden = false;
                 document.getElementById('inputSidebarLeft').focus();
             } catch (err) {
                 if (!request.signal.aborted) {
@@ -479,12 +517,108 @@
             const settingsForm = document.getElementById('settingsForm');
             settingsForm.reset();
             settingsForm.hidden = true;
+            document.getElementById('settingsData').hidden = true;
+            document.getElementById('clearRankingForm').reset();
+            document.getElementById('exportStatus').textContent = '';
+            updateRankingScope();
             for (const id of ['previewLeft', 'previewRight']) {
                 const preview = document.getElementById(id);
                 preview.removeAttribute('src');
                 preview.style.display = 'none';
             }
             document.getElementById('settingsBtn').focus();
+        }
+
+        function adminRequest(route, body = {}) {
+            return fetch(route, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...body, adminPasscode: settingsPasscode })
+            });
+        }
+
+        let playerListRequest = 0;
+        async function updateRankingScope() {
+            const request = ++playerListRequest;
+            const scope = document.getElementById('rankingScope').value;
+            const players = document.getElementById('rankingPlayer');
+            const games = document.getElementById('rankingGame');
+            const status = document.getElementById('rankingClearStatus');
+            status.textContent = '';
+            document.getElementById('rankingPlayerField').hidden = scope !== 'player';
+            document.getElementById('rankingGameField').hidden = scope !== 'game';
+            games.disabled = scope !== 'game';
+            players.disabled = true;
+            players.replaceChildren();
+            if (scope !== 'player') return;
+
+            players.append(new Option('Carregando jogadores…', ''));
+            try {
+                const response = await adminRequest('/api/admin/ranking/players');
+                if (!response.ok) throw new Error('Não foi possível carregar os jogadores.');
+                const data = await response.json();
+                if (request !== playerListRequest) return;
+                const options = data.players.map(player => new Option(`${player.nome} (#${player.id})`, player.id));
+                players.replaceChildren(new Option(options.length ? 'Selecione um jogador' : 'Nenhum jogador com pontuação', ''), ...options);
+                players.disabled = !options.length;
+            } catch {
+                if (request === playerListRequest) players.replaceChildren(new Option('Falha ao carregar jogadores', ''));
+            }
+        }
+
+        async function clearRanking(event) {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const submit = form.querySelector('button[type="submit"]');
+            const scope = document.getElementById('rankingScope').value;
+            const players = document.getElementById('rankingPlayer');
+            const games = document.getElementById('rankingGame');
+            const status = document.getElementById('rankingClearStatus');
+            if (!scope || submit.disabled) return;
+            if (scope === 'player' && !players.value) {
+                status.textContent = 'Selecione um jogador com pontuação.';
+                return;
+            }
+            const target = scope === 'player' ? players.selectedOptions[0].textContent
+                : scope === 'game' ? games.selectedOptions[0].textContent : 'todos os jogos';
+            if (!confirm(`Excluir as pontuações de ${target}? A exclusão é permanente.`)) return;
+
+            submit.disabled = true;
+            status.textContent = 'Limpando pontuações…';
+            try {
+                const response = await adminRequest('/api/admin/ranking/clear', { scope, playerId: Number(players.value), gameId: games.value });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message);
+                switchLeaderboard(currentLeaderboardGame);
+                if (scope === 'player' && settingsPasscode) await updateRankingScope();
+                status.textContent = data.removed === 1 ? '1 pontuação removida.' : `${data.removed} pontuações removidas.`;
+            } catch (error) {
+                status.textContent = error.message || 'Não foi possível limpar o ranking.';
+            } finally {
+                submit.disabled = false;
+            }
+        }
+
+        async function exportPlayers(event) {
+            const button = event.currentTarget;
+            const status = document.getElementById('exportStatus');
+            button.disabled = true;
+            status.textContent = 'Preparando a planilha…';
+            try {
+                const response = await adminRequest('/api/admin/players/export');
+                if (!response.ok) throw new Error('Não foi possível exportar os cadastros.');
+                const url = URL.createObjectURL(await response.blob());
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'cadastros-games-regina.csv';
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                status.textContent = 'Download solicitado.';
+            } catch {
+                status.textContent = 'Não foi possível exportar os cadastros.';
+            } finally {
+                button.disabled = false;
+            }
         }
 
         // Pré-visualizar imagem carregada e converter para Base64

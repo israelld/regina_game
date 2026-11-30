@@ -205,6 +205,72 @@ app.post('/api/config/unlock', requireAdminPasscode, (req, res) => {
     res.json({ success: true });
 });
 
+app.post('/api/admin/ranking/players', requireAdminPasscode, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    db.all(`
+        SELECT id, nome FROM jogadores j
+        WHERE EXISTS (SELECT 1 FROM pontuacoes p WHERE p.jogador_id = j.id)
+        ORDER BY nome COLLATE NOCASE, id
+    `, (err, players) => {
+        if (err) return res.status(500).json({ success: false, message: 'Não foi possível carregar os jogadores.' });
+        res.json({ success: true, players });
+    });
+});
+
+app.post('/api/admin/ranking/clear', requireAdminPasscode, (req, res) => {
+    const { scope, playerId, gameId } = req.body;
+    let condition;
+    let values = [];
+
+    if (scope === 'player' && Number.isSafeInteger(playerId) && playerId > 0) {
+        condition = 'WHERE jogador_id = ?';
+        values = [playerId];
+    } else if (scope === 'game' && gameId === 'quiz_regina') {
+        condition = "WHERE jogo_id = ? OR jogo_id GLOB 'quiz_regina_fase_[1-9]'";
+        values = [gameId];
+    } else if (scope === 'game' && ['regulariza_avanca', 'entrega_titulos'].includes(gameId)) {
+        condition = 'WHERE jogo_id = ?';
+        values = [gameId];
+    } else if (scope === 'all') {
+        condition = '';
+    } else {
+        return res.status(400).json({ success: false, message: 'Selecione um jogador, um jogo ou o ranking geral.' });
+    }
+
+    db.run(`DELETE FROM pontuacoes ${condition}`, values, function (err) {
+        if (err) return res.status(500).json({ success: false, message: 'Não foi possível limpar o ranking.' });
+        res.json({ success: true, removed: this.changes });
+    });
+});
+
+const registrationDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short' });
+const registrationTime = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', timeStyle: 'medium' });
+
+function csvCell(value) {
+    const text = String(value ?? '');
+    // Alguns valores são interpretados como fórmulas ao abrir o CSV na planilha.
+    const safe = typeof value === 'string' && /^[\s\uFEFF]*[=+\-@]/u.test(text) ? "'" + text : text;
+    return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+app.post('/api/admin/players/export', requireAdminPasscode, (req, res) => {
+    db.all('SELECT id, nome, whatsapp, instagram, email, criado_em FROM jogadores ORDER BY id', (err, players) => {
+        if (err) return res.status(500).json({ success: false, message: 'Não foi possível exportar os cadastros.' });
+        const rows = [['ID', 'Nome', 'WhatsApp', 'Instagram', 'E-mail', 'Data de cadastro', 'Hora de cadastro (Brasília)']];
+        for (const { id, nome, whatsapp, instagram, email, criado_em } of players) {
+            // CURRENT_TIMESTAMP do SQLite é registrado em UTC.
+            const timestamp = criado_em ? new Date(criado_em.replace(' ', 'T') + 'Z') : null;
+            const hasDate = timestamp && !Number.isNaN(timestamp.getTime());
+            rows.push([id, nome, whatsapp, instagram, email,
+                hasDate ? registrationDate.format(timestamp) : '',
+                hasDate ? registrationTime.format(timestamp) : '']);
+        }
+        const csv = rows.map(row => row.map(csvCell).join(';')).join('\r\n');
+        res.set('Cache-Control', 'no-store');
+        res.attachment('cadastros-games-regina.csv').type('text/csv').send('\uFEFF' + csv + '\r\n');
+    });
+});
+
 // 6. Atualizar configurações do sistema
 app.post('/api/config', requireAdminPasscode, (req, res) => {
     const { configs } = req.body;

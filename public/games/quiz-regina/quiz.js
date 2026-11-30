@@ -101,20 +101,27 @@ function showQuestion() {
 }
 
 function answer(question, selected) {
-    const isCorrect = selected === question.correct;
-    correct += Number(isCorrect);
+    if (selected === question.correct) {
+        correct++;
+        advanceQuestion();
+        return;
+    }
+
     progress.value = questionIndex + 1;
     optionButtons.forEach(button => { button.disabled = true; });
     optionButtons[question.correct].classList.add('is-correct');
-    if (!isCorrect) optionButtons[selected].classList.add('is-incorrect');
+    optionButtons[selected].classList.add('is-incorrect');
     const solution = `Resposta correta: ${letters[question.correct]}) ${question.options[question.correct]}`;
-    feedback.textContent = isCorrect ? 'Você acertou!' : [solution, question.explanation].filter(Boolean).join(' ');
-    showAction(questionIndex + 1 === moduleSize ? 'Ver resultado da fase' : 'Próxima pergunta', () => {
-        questionIndex++;
-        if (questionIndex === moduleSize) showModuleResult();
-        else showQuestion();
-    });
+    feedback.textContent = [solution, question.explanation].filter(Boolean).join(' ');
+    showAction(questionIndex + 1 === moduleSize ? 'Ver resultado da fase' : 'Próxima pergunta', advanceQuestion);
     next.focus();
+}
+
+function advanceQuestion() {
+    questionIndex++;
+    progress.value = questionIndex;
+    if (questionIndex === moduleSize) showModuleResult();
+    else showQuestion();
 }
 
 async function showModuleResult() {
