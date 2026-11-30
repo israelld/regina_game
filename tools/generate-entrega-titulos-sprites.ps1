@@ -1,3 +1,5 @@
+param([switch]$AttackOnly)
+
 Add-Type -AssemblyName System.Drawing
 
 $source = @"
@@ -50,7 +52,7 @@ public static class EntregaTitulosSpriteGenerator
     {
         string skin = "#f0aa7d", shade = "#c97958", hair = "#3b211a", hair2 = "#1c1110";
         string blouse = "#68b9e8", blouse2 = "#2f7dad", vest = "#183f5d", skirt = "#243145";
-        string boot = "#2b1b16", outline = "#171820", paper = "#fff1bd", gold = "#c89d35";
+        string boot = "#2b1b16", outline = "#171820";
 
         int llx = 0, lly = 0, lrx = 0, lry = 0, alx = 0, aly = 0, arx = 0, ary = 0, bob = 0;
         switch (pose)
@@ -87,14 +89,12 @@ public static class EntregaTitulosSpriteGenerator
         {
             Rect(g, ox + 15, 30 + y, 9, 18, outline);
             Rect(g, ox + 16, 31 + y, 7, 15, skin);
-            int[] reach = { 9, 15, 21, 27, 31, 34 };
-            int rx = reach[Math.Min(attack - 1, 5)];
-            Rect(g, ox + 41, 29 + y, rx, 8, outline);
-            Rect(g, ox + 42, 30 + y, rx - 2, 6, skin);
-            Rect(g, ox + 40 + rx, 25 + y, 13, 15, outline);
-            Rect(g, ox + 41 + rx, 26 + y, 11, 13, paper);
-            Rect(g, ox + 44 + rx, 29 + y, 6, 1, gold);
-            Rect(g, ox + 44 + rx, 34 + y, 5, 1, gold);
+            int[] handX = { 57, 60, 58, 55, 51, 48 };
+            int[] handY = { 26, 25, 28, 33, 38, 42 };
+            int hx = handX[attack - 1], hy = handY[attack - 1];
+            Line(g, ox + 44, 33 + y, ox + hx, hy + y, outline, 8);
+            Line(g, ox + 45, 33 + y, ox + hx - 1, hy + y, skin, 5);
+            Rect(g, ox + hx - 2, hy - 2 + y, 5, 5, skin);
         }
         else
         {
@@ -220,6 +220,22 @@ public static class EntregaTitulosSpriteGenerator
         Save(props, path);
     }
 
+    public static void GenerateAttack(string dir)
+    {
+        const int frameSize = 64;
+        const int frameCount = 6;
+        Graphics g;
+        var attack = NewBitmap(frameSize * frameCount, frameSize, out g);
+        for (int i = 0; i < frameCount; i++)
+        {
+            int x = i * frameSize;
+            g.SetClip(new Rectangle(x, 0, frameSize, frameSize));
+            Regina(g, x, "walk1", i + 1);
+        }
+        g.Dispose();
+        Save(attack, Path.Combine(dir, "ataque.png"));
+    }
+
     public static void Generate(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -233,9 +249,7 @@ public static class EntregaTitulosSpriteGenerator
         Regina(g, 0, "jump0", 0); Regina(g, 64, "jump1", 0); Regina(g, 128, "jump2", 0); Regina(g, 192, "jump3", 0);
         g.Dispose(); Save(jump, Path.Combine(dir, "pulo.png"));
 
-        var attack = NewBitmap(384, 64, out g);
-        for (int i = 0; i < 6; i++) Regina(g, i * 64, "walk1", i + 1);
-        g.Dispose(); Save(attack, Path.Combine(dir, "ataque.png"));
+        GenerateAttack(dir);
 
         var projectile = NewBitmap(64, 16, out g);
         Poly(g, 0, 0, new int[] { 8,1, 15,8, 8,15, 1,8 }, "#6b5520");
@@ -259,4 +273,9 @@ public static class EntregaTitulosSpriteGenerator
 "@
 
 Add-Type -TypeDefinition $source -ReferencedAssemblies System.Drawing
-[EntregaTitulosSpriteGenerator]::Generate((Resolve-Path "$PSScriptRoot\..\public\games\entrega-titulos\sprites").Path)
+$spriteDirectory = (Resolve-Path "$PSScriptRoot\..\public\games\entrega-titulos\sprites").Path
+if ($AttackOnly) {
+    [EntregaTitulosSpriteGenerator]::GenerateAttack($spriteDirectory)
+} else {
+    [EntregaTitulosSpriteGenerator]::Generate($spriteDirectory)
+}
