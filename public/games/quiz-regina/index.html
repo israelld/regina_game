@@ -5,13 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Piauí Island | Games Regina</title>
     <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="../../shared/game-layout.css">
     <link rel="stylesheet" href="quiz.css">
     <script src="island.js" defer></script>
+    <script src="../../shared/sidebar-images.js" defer></script>
     <script src="quiz.js" defer></script>
     <script src="../../shared/gamepad.js" defer></script>
 </head>
-<body>
-    <main class="quiz">
+<body class="container quiz-shell">
+    <aside class="sidebar" aria-label="Mais informações">
+        <div class="sidebar-content">
+            <img id="imgSidebarLeft" class="qr-image" src="../regulariza-avanca/qrcode1.jpeg" alt="Código QR para mais informações">
+            <p>Escaneie para mais informações</p>
+        </div>
+    </aside>
+    <main class="quiz game-area">
         <header class="quiz-header">
             <a href="/?ranking=quiz_regina" id="portal">← Portal de jogos</a>
             <h1>Piauí Island</h1>
@@ -50,5 +58,11 @@
             </div>
         </section>
     </main>
+    <aside class="sidebar" aria-label="Regularização fundiária">
+        <div class="sidebar-content">
+            <img id="imgSidebarRight" class="qr-image" src="../regulariza-avanca/regina_ps.jpeg" alt="Imagem de regularização fundiária">
+            <p>Regularização fundiária</p>
+        </div>
+    </aside>
 </body>
 </html>

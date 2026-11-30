@@ -209,6 +209,7 @@
     </div>
 
     <!-- Script de suporte ao controle -->
+    <script src="../../shared/sidebar-images.js"></script>
     <script src="../../shared/gamepad.js"></script>
 
     <script>
@@ -1037,30 +1038,6 @@
             spawnNPC();
         });
 
-        async function loadSidebarImages() {
-            try {
-                const response = await fetch('/api/config');
-                const data = await response.json();
-                if (response.ok && data.success && data.config) {
-                    if (data.config.sidebar_esquerda) {
-                        const img = document.getElementById('imgSidebarLeft');
-                        if (img) {
-                            img.src = data.config.sidebar_esquerda;
-                            img.style.display = 'block';
-                        }
-                    }
-                    if (data.config.sidebar_direita) {
-                        const img = document.getElementById('imgSidebarRight');
-                        if (img) {
-                            img.src = data.config.sidebar_direita;
-                            img.style.display = 'block';
-                        }
-                    }
-                }
-            } catch (err) {
-                console.error('Erro ao carregar imagens do sidebar:', err);
-            }
-        }
     </script>
 </body>
 

@@ -254,4 +254,5 @@ async function loadQuiz() {
     }
 }
 
+loadSidebarImages();
 loadQuiz();
