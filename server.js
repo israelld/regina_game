@@ -7,11 +7,8 @@ require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 8080;
-const EVENT_PASSCODE = (process.env.EVENT_PASSCODE || 'regina2026').trim();
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE?.trim();
-const adminPasswordHash = ADMIN_PASSCODE && ADMIN_PASSCODE !== EVENT_PASSCODE
-    ? hashPasscode(ADMIN_PASSCODE)
-    : null;
+const adminPasswordHash = ADMIN_PASSCODE ? hashPasscode(ADMIN_PASSCODE) : null;
 
 function hashPasscode(passcode) {
     return createHash('sha256').update(passcode).digest();
@@ -19,6 +16,8 @@ function hashPasscode(passcode) {
 
 // Middleware
 app.use(cors());
+// Duas imagens de 5 MiB ocupam cerca de 13,4 MiB após a conversão para Base64.
+app.post('/api/config', express.json({ limit: '14mb' }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -80,20 +79,6 @@ function initializeDatabase() {
 }
 
 // Rotas da API
-
-// 1. Validação de PIN de acesso ao portal
-app.post('/api/login', (req, res) => {
-    const { pin } = req.body;
-    if (typeof pin !== 'string' || !pin.trim()) {
-        return res.status(400).json({ success: false, message: 'PIN é obrigatório.' });
-    }
-    
-    if (pin.trim() === EVENT_PASSCODE) {
-        return res.json({ success: true, message: 'Acesso concedido.' });
-    } else {
-        return res.status(401).json({ success: false, message: 'PIN de evento inválido.' });
-    }
-});
 
 // 2. Registro ou login do jogador (antes do jogo começar)
 app.post('/api/jogadores', (req, res) => {
@@ -190,15 +175,24 @@ app.get('/api/config', (req, res) => {
     });
 });
 
-// 6. Atualizar configurações do sistema
-app.post('/api/config', (req, res) => {
-    const { adminPasscode, configs } = req.body ?? {};
+function requireAdminPasscode(req, res, next) {
+    const { adminPasscode } = req.body ?? {};
     if (!adminPasswordHash) {
-        return res.status(503).json({ success: false, message: 'Defina uma senha de configurações diferente do PIN do evento no servidor.' });
+        return res.status(503).json({ success: false, message: 'Defina a senha de configurações no servidor.' });
     }
     if (typeof adminPasscode !== 'string' || !timingSafeEqual(hashPasscode(adminPasscode.trim()), adminPasswordHash)) {
         return res.status(403).json({ success: false, message: 'Senha de configurações incorreta.' });
     }
+    next();
+}
+
+app.post('/api/config/unlock', requireAdminPasscode, (req, res) => {
+    res.json({ success: true });
+});
+
+// 6. Atualizar configurações do sistema
+app.post('/api/config', requireAdminPasscode, (req, res) => {
+    const { configs } = req.body;
     if (!configs || typeof configs !== 'object') {
         return res.status(400).json({ success: false, message: 'Configurações inválidas.' });
     }
@@ -232,6 +226,13 @@ app.post('/api/config', (req, res) => {
 // Rota coringa para servir a página principal se for digitado um caminho não existente
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.use((err, req, res, next) => {
+    if (err.type === 'entity.too.large') {
+        return res.status(413).json({ success: false, message: 'Os dados enviados excedem o limite de tamanho.' });
+    }
+    next(err);
 });
 
 // Iniciar servidor

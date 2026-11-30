@@ -8,26 +8,10 @@
 </head>
 <body>
 
-    <!-- Tela de Login por PIN (Acesso restrito) -->
-    <div id="loginScreen" class="login-screen">
-        <div class="login-card">
-            <h2>🔑 Games Regina</h2>
-            <p>Acesso restrito para eventos do INTERPI. Digite o código de acesso para entrar.</p>
-            <form id="loginForm" onsubmit="handleLogin(event)">
-                <div class="input-group">
-                    <label for="eventPin">Código do Evento</label>
-                    <input type="password" id="eventPin" class="input-field" placeholder="••••••••" required autocomplete="off">
-                </div>
-                <button type="submit" class="btn btn-primary">Entrar no Portal</button>
-                <div id="loginError" class="error-msg">Código de evento inválido. Tente novamente.</div>
-            </form>
-        </div>
-    </div>
-
     <!-- Container Principal do Portal -->
     <div class="portal-container">
         <header style="position: relative;">
-            <button id="settingsBtn" class="settings-btn" onclick="openSettingsModal()" title="Configurações" style="display: none;">⚙️</button>
+            <button id="settingsBtn" class="settings-btn" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações">⚙️</button>
             <h1>Games Regina</h1>
             <p>Selecione um jogo e divirta-se nos eventos de regularização fundiária!</p>
         </header>
@@ -146,10 +130,18 @@
         <div class="modal-content">
             <button class="close-btn" onclick="closeSettingsModal()">&times;</button>
             <h3>⚙️ Configurações</h3>
-            <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-bottom: 25px;">
-                Altere as imagens das barras laterais (sidebars) exibidas nos jogos.
-            </p>
-            <form id="settingsForm" onsubmit="handleSaveSettings(event)">
+            <form id="settingsUnlockForm" onsubmit="unlockSettings(event)">
+                <div class="input-group">
+                    <label for="adminPasscode">Senha de configurações</label>
+                    <input type="password" id="adminPasscode" class="input-field" required>
+                </div>
+                <p id="settingsUnlockError" class="error-msg" role="alert"></p>
+                <button type="submit" class="btn btn-primary" style="margin-top: 15px;">Abrir configurações</button>
+            </form>
+            <form id="settingsForm" onsubmit="handleSaveSettings(event)" hidden>
+                <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-bottom: 25px;">
+                    Selecione as imagens das barras laterais. Cada arquivo pode ter até 5 MB.
+                </p>
                 <div class="input-group">
                     <label>Imagem da Barra Esquerda (Sidebar Esquerda)</label>
                     <input type="file" id="inputSidebarLeft" class="input-field" accept="image/*" onchange="previewImage(this, 'previewLeft')">
@@ -160,11 +152,6 @@
                     <label>Imagem da Barra Direita (Sidebar Direita)</label>
                     <input type="file" id="inputSidebarRight" class="input-field" accept="image/*" onchange="previewImage(this, 'previewRight')">
                     <img id="previewRight" class="img-preview" alt="Preview Direita">
-                </div>
-
-                <div class="input-group" style="margin-top: 15px;">
-                    <label for="adminPasscode">Senha de configurações</label>
-                    <input type="password" id="adminPasscode" class="input-field" required>
                 </div>
 
                 <button type="submit" class="btn btn-primary" style="margin-top: 25px;">
@@ -208,57 +195,10 @@
         };
 
         window.addEventListener('DOMContentLoaded', () => {
-            checkAuth();
             const ranking = new URLSearchParams(window.location.search).get('ranking');
             switchLeaderboard(Object.hasOwn(games, ranking) ? ranking : currentLeaderboardGame);
             checkGameOverParams();
         });
-
-        // Verifica se o usuário já possui o login do evento salvo
-        function checkAuth() {
-            const isAuth = sessionStorage.getItem('event_logged_in');
-            const loginScreen = document.getElementById('loginScreen');
-            const settingsBtn = document.getElementById('settingsBtn');
-            if (isAuth === 'true') {
-                loginScreen.style.opacity = '0';
-                setTimeout(() => {
-                    loginScreen.style.display = 'none';
-                    if (settingsBtn) settingsBtn.style.display = 'flex';
-                }, 500);
-            } else {
-                loginScreen.style.display = 'flex';
-                loginScreen.style.opacity = '1';
-                if (settingsBtn) settingsBtn.style.display = 'none';
-            }
-        }
-
-        // Lida com o login do evento
-        async function handleLogin(event) {
-            event.preventDefault();
-            const pin = document.getElementById('eventPin').value;
-            const errorMsg = document.getElementById('loginError');
-
-            try {
-                const response = await fetch('/api/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ pin })
-                });
-                const data = await response.json();
-
-                if (response.ok && data.success) {
-                    sessionStorage.setItem('event_logged_in', 'true');
-                    checkAuth();
-                    errorMsg.style.display = 'none';
-                } else {
-                    errorMsg.style.display = 'block';
-                }
-            } catch (error) {
-                console.error('Erro no login:', error);
-                errorMsg.textContent = 'Erro ao conectar ao servidor.';
-                errorMsg.style.display = 'block';
-            }
-        }
 
         // Carregar Leaderboard
         async function loadLeaderboard(gameId) {
@@ -417,14 +357,68 @@
         }
 
         // Funções do Modal de Configurações
-        async function openSettingsModal() {
+        let settingsPasscode = '';
+        let settingsRequest;
+        const maxSidebarImageBytes = 5 * 1024 * 1024;
+
+        function openSettingsModal() {
             document.getElementById('settingsModal').style.display = 'flex';
-            
+            document.getElementById('adminPasscode').focus();
+        }
+
+        async function unlockSettings(event) {
+            event.preventDefault();
+            if (settingsRequest) return;
+
+            const form = event.currentTarget;
+            const passwordInput = document.getElementById('adminPasscode');
+            const errorMessage = document.getElementById('settingsUnlockError');
+            const submitButton = form.querySelector('button[type="submit"]');
+            const adminPasscode = passwordInput.value;
+            const request = new AbortController();
+            settingsRequest = request;
+            submitButton.disabled = true;
+            errorMessage.textContent = '';
+
+            try {
+                const response = await fetch('/api/config/unlock', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ adminPasscode }),
+                    signal: request.signal
+                });
+                const data = await response.json();
+                if (request.signal.aborted) return;
+                if (!response.ok || !data.success) {
+                    errorMessage.textContent = data.message || 'Não foi possível abrir as configurações.';
+                    passwordInput.select();
+                    return;
+                }
+                await loadSettingsImages(request.signal);
+                if (request.signal.aborted) return;
+                settingsPasscode = adminPasscode;
+                form.reset();
+                form.hidden = true;
+                document.getElementById('settingsForm').hidden = false;
+                document.getElementById('inputSidebarLeft').focus();
+            } catch (err) {
+                if (!request.signal.aborted) {
+                    errorMessage.textContent = 'Erro de conexão ao abrir as configurações.';
+                }
+            } finally {
+                if (settingsRequest === request) {
+                    settingsRequest = undefined;
+                    submitButton.disabled = false;
+                }
+            }
+        }
+
+        async function loadSettingsImages(signal) {
             // Buscar imagens existentes no banco
             try {
-                const response = await fetch('/api/config');
+                const response = await fetch('/api/config', { signal });
                 const data = await response.json();
-                if (response.ok && data.success && data.config) {
+                if (!signal.aborted && response.ok && data.success && data.config) {
                     if (data.config.sidebar_esquerda) {
                         const img = document.getElementById('previewLeft');
                         img.src = data.config.sidebar_esquerda;
@@ -437,27 +431,54 @@
                     }
                 }
             } catch (err) {
-                console.error('Erro ao carregar imagens configuradas:', err);
+                if (!signal.aborted) console.error('Erro ao carregar imagens configuradas:', err);
             }
         }
 
         function closeSettingsModal() {
+            settingsRequest?.abort();
+            settingsRequest = undefined;
+            settingsPasscode = '';
             document.getElementById('settingsModal').style.display = 'none';
-            document.getElementById('settingsForm').reset();
-            document.getElementById('previewLeft').style.display = 'none';
-            document.getElementById('previewRight').style.display = 'none';
+            const unlockForm = document.getElementById('settingsUnlockForm');
+            unlockForm.reset();
+            unlockForm.hidden = false;
+            unlockForm.querySelector('button[type="submit"]').disabled = false;
+            document.getElementById('settingsUnlockError').textContent = '';
+            const settingsForm = document.getElementById('settingsForm');
+            settingsForm.reset();
+            settingsForm.hidden = true;
+            for (const id of ['previewLeft', 'previewRight']) {
+                const preview = document.getElementById(id);
+                preview.removeAttribute('src');
+                preview.style.display = 'none';
+            }
+            document.getElementById('settingsBtn').focus();
         }
 
         // Pré-visualizar imagem carregada e converter para Base64
         function previewImage(input, previewId) {
             const file = input.files[0];
             if (!file) return;
+            if (file.size > maxSidebarImageBytes) {
+                input.value = '';
+                alert('Escolha uma imagem de até 5 MB.');
+                return;
+            }
 
+            const img = document.getElementById(previewId);
+            img.removeAttribute('src');
+            img.style.display = 'none';
             const reader = new FileReader();
             reader.onload = function (e) {
-                const img = document.getElementById(previewId);
+                if (input.files[0] !== file) return;
                 img.src = e.target.result;
                 img.style.display = 'block';
+            };
+            reader.onerror = function () {
+                if (input.files[0] !== file) return;
+                input.value = '';
+                alert('Não foi possível ler a imagem. Selecione o arquivo novamente.');
             };
             reader.readAsDataURL(file);
         }
@@ -466,15 +487,22 @@
         async function handleSaveSettings(event) {
             event.preventDefault();
 
-            const previewLeftSrc = document.getElementById('previewLeft').src;
-            const previewRightSrc = document.getElementById('previewRight');
-
             const configs = {};
-            if (previewLeftSrc && previewLeftSrc.startsWith('data:image')) {
-                configs.sidebar_esquerda = previewLeftSrc;
-            }
-            if (previewRightSrc.src && previewRightSrc.src.startsWith('data:image')) {
-                configs.sidebar_direita = previewRightSrc.src;
+            for (const [inputId, previewId, key] of [
+                ['inputSidebarLeft', 'previewLeft', 'sidebar_esquerda'],
+                ['inputSidebarRight', 'previewRight', 'sidebar_direita']
+            ]) {
+                if (!document.getElementById(inputId).files.length) continue;
+                const src = document.getElementById(previewId).getAttribute('src');
+                if (!src) {
+                    alert('Aguarde a prévia da imagem antes de salvar.');
+                    return;
+                }
+                if (!src.startsWith('data:image/')) {
+                    alert('Selecione um arquivo de imagem válido.');
+                    return;
+                }
+                configs[key] = src;
             }
 
             if (Object.keys(configs).length === 0) {
@@ -486,8 +514,12 @@
                 const response = await fetch('/api/config', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ configs, adminPasscode: document.getElementById('adminPasscode').value })
+                    body: JSON.stringify({ configs, adminPasscode: settingsPasscode })
                 });
+                if (response.status === 413) {
+                    alert('As imagens excederam o limite de envio. Tente usar arquivos menores.');
+                    return;
+                }
                 const data = await response.json();
 
                 if (response.ok && data.success) {
